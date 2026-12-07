@@ -80,7 +80,7 @@ npm run dev        # 開発用のサーバーを起動する。表示されたUR
 
 ## 使っている技術
 
-- TypeScriptとPhaser 3で作り、Viteで公開用のファイルにまとめています
+- TypeScriptとPhaser 4で作り、Viteで公開用のファイルにまとめています
 - 絵は、いまは全部コードで描いています。PNGを`public/art/`に置いて`public/art/manifest.json`に書けば、その絵に差し替わります(`docs/DEVELOP.md`の「絵を差し替える」)
 - 煙、火の粉、UFOの光の粒も、コードで点を打って描いています。こちらはPNGに差し替えられません(`docs/DEVELOP.md`の「煙と光の粒を足す、変える」)
 - 音はWeb Audioでその場で鳴らしています(メガドライブ風のFM音源とPSG)

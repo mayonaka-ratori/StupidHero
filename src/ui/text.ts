@@ -380,9 +380,10 @@ export class PixelText extends Phaser.GameObjects.Image {
     this.updateDisplayOrigin();
   }
 
-  // 絵は R 倍の細かさなので、描くときだけ 1/R に縮めて、原点を R 倍にする(ほかの計算は論理ドットのまま)
-  renderWebGL(...args: unknown[]): void { this.withRes(() => (Phaser.GameObjects.Image.prototype as unknown as HiResRender).renderWebGL.apply(this, args)); }
-  renderCanvas(...args: unknown[]): void { this.withRes(() => (Phaser.GameObjects.Image.prototype as unknown as HiResRender).renderCanvas.apply(this, args)); }
+  // 絵は R 倍の細かさなので、描くときだけ 1/R に縮めて、原点を R 倍にする(ほかの計算は論理ドットのまま)。
+  // Phaser 4 は描く関数を this なしで呼び、2つ目の引数に描く物を渡すので、this ではなくそれを使う
+  renderWebGL(...args: unknown[]): void { (args[1] as PixelText).withRes(() => (Phaser.GameObjects.Image.prototype as unknown as HiResRender).renderWebGL.apply(args[1], args)); }
+  renderCanvas(...args: unknown[]): void { (args[1] as PixelText).withRes(() => (Phaser.GameObjects.Image.prototype as unknown as HiResRender).renderCanvas.apply(args[1], args)); }
 
   private withRes(fn: () => void): void {
     const R = RES;

@@ -542,7 +542,7 @@ export class BossScene extends Phaser.Scene {
       this.bossPush = Math.max(0, this.bossPush - 0.4);
       this.boss.x = Math.round(BOSS_X + this.bossPush + bossJit);
     }
-    if (this.whiteFrames > 0) { this.boss.setTintFill(0xffffff); this.whiteFrames--; } else this.boss.clearTint();
+    if (this.whiteFrames > 0) { this.boss.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL); this.whiteFrames--; } else this.boss.clearTint();
     if (!rushing && !idle && this.carMode !== 'boarding' && this.boss.anims.currentAnim?.key === animKey(this.bossKey, 'hit')) {
       this.playAnim(this.boss, this.bossKey, 'idle');
     }

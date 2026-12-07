@@ -20,6 +20,7 @@ import { animKey, originFor } from '../../art/sheets';
 import { accessorySheet } from '../../art/recolor';
 import { ACCESSORY_COLORS, STAGES, formatYen, titlesFor, type StageSelectEntry } from '../../logic';
 import { FS, PixelText } from '../../ui';
+import { makeClip, type Clip } from '../../ui/clip';
 
 export interface CardBox { x: number; y: number; w: number; h: number; thumbH: number }
 
@@ -110,7 +111,7 @@ export class StageCard {
   private layers: Phaser.GameObjects.TileSprite[] = [];
   private actors: Phaser.GameObjects.Container;
   private sprites: { s: Phaser.GameObjects.Sprite; def: ActorDef }[] = [];
-  private maskG: Phaser.GameObjects.Graphics;
+  private clip: Clip;
   private lockG: Phaser.GameObjects.Graphics;
   private info: Phaser.GameObjects.Container;
   private badge?: Phaser.GameObjects.Container;
@@ -141,7 +142,7 @@ export class StageCard {
     this.frame = scene.add.graphics();
     this.root.add([this.frame, this.glow]);
     this.actors = scene.add.container(5, 5);
-    this.maskG = scene.make.graphics({}, false);
+    this.clip = makeClip(scene);
     if (thumbH > 0) this.buildPhoto(feet);
 
     // 鍵(絵の真ん中に大きく。絵のないカードは名前の右)
@@ -184,8 +185,8 @@ export class StageCard {
     }
     this.root.add(this.actors);
     // 絵の外にはみ出さない(ボスの頭など)
-    this.drawMask();
-    this.actors.setMask(this.maskG.createGeometryMask());
+    this.clip.rect(0, 0, tw, thumbH);
+    this.clip.apply(this.actors);
 
     // 絵の上の札:STAGE1(細い絵では左下)
     const tag = scene.add.container(tx + 2, this.thin ? ty + thumbH - 16 : ty + 2);
@@ -212,18 +213,11 @@ export class StageCard {
     }
     for (const { s, def } of this.sprites) {
       if (def.hero) s.setVisible(!locked);
-      if (locked) s.setTintFill(0x07060e); else s.clearTint();
+      if (locked) s.setTint(0x07060e).setTintMode(Phaser.TintModes.FILL); else s.clearTint();
     }
     this.lockG.clear();
     if (locked) { const k = this.lockSpot(); drawLock(this.lockG, k.x, k.y, k.scale); }
     this.buildInfo();
-  }
-
-  private drawMask(): void {
-    if (!this.photo) return;
-    const g = this.maskG;
-    g.clear();
-    g.fillStyle(0xffffff, 1).fillRect(this.root.x + 5, this.root.y + 5, this.tw, this.box.thumbH);
   }
 
   /** ふちを描く。lit は選んだときの白い光 */
@@ -362,7 +356,6 @@ export class StageCard {
       this.layers[0].tilePositionX = Math.floor(sx / 4);
       this.layers[1].tilePositionX = sx;
       this.layers[2].tilePositionX = sx;
-      this.drawMask();
     }
     for (const b of this.blinkers) b.setVisible(Math.floor(this.t / 400) % 2 === 0);
     if (this.badge) {

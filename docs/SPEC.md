@@ -523,7 +523,7 @@ https://(ゲームのURL)
 
 ## 作り方(技術)
 
-- TypeScriptとPhaser 3で作る。ビルドはVite
+- TypeScriptとPhaser 4で作る。ビルドはVite
 - 音はWeb Audioで合成する。メガドライブ風のFM音源とPSGの音色にする。音の出口は1つにまとめる(Phaserの音の仕組みは使わない。取り合いにならないように)
 - 公開はGitHub Pages(サーバーなしで動く)。公開のしかたは`docs/DEVELOP.md`
 - 絵は1コマごとの画像を並べた画像ファイル(スプライトシート)の形で扱う。いまはコードで描いた絵を、起動したときにこの形で作っている。PNGを置けばそのキーだけ差し替わる(`docs/DEVELOP.md`の「絵を差し替える」)

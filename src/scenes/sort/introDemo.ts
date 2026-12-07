@@ -15,6 +15,7 @@ import { makeStamp } from './stamp';
 import { CALM_LOOK, leakLook } from '../../art/towerSpots';
 import type { LeakSpots } from '../../logic/tower';
 import { TowerDesk, caneTipOf } from './towerDesk';
+import { makeClip, type Clip } from '../../ui/clip';
 
 /** 念力で運ぶ物のふち(超能力の紫のまん中の色。src/art/world4/palette.ts の PSY[1]) */
 const PSY_EDGE = 0xdb6dff;
@@ -100,7 +101,7 @@ export class IntroDemo {
   private arrows: PixelText[];
   private caption: PixelText;
   private extras: Phaser.GameObjects.GameObject[] = [];
-  private mask!: Phaser.Display.Masks.GeometryMask;
+  private clip: Clip;
   private van?: Phaser.GameObjects.Sprite;
   private bar?: TimeBar;
   /** くずれを見せる宇宙人(glitch、awkward) */
@@ -139,10 +140,9 @@ export class IntroDemo {
     this.caption = new PixelText(scene, this.cx, h - 15, '', { size: FS.small, color: UI.gold, outline: true }).setOrigin(0.5, 0);
     this.root.add([this.frame, this.person, ...this.arrows, this.stampBad, this.stampCiv, this.hand, this.caption]);
     // 枠の中だけ見せる
-    const maskG = scene.make.graphics({}, false);
-    maskG.fillStyle(0xffffff, 1).fillRect(this.root.x + 3, this.root.y + 3, w - 6, h - 6);
-    this.mask = maskG.createGeometryMask();
-    this.person.setMask(this.mask);
+    this.clip = makeClip(scene);
+    this.clip.rect(3, 3, w - 6, h - 6);
+    this.clip.apply(this.person);
     this.root.setVisible(false);
   }
 
@@ -185,7 +185,7 @@ export class IntroDemo {
     const gang = (key: string, color: number, x: number): Phaser.GameObjects.Sprite => {
       const k = accessorySheet(sc, key, color);
       const p = add(sc.add.sprite(x, this.feetY, k).setOrigin(...originFor(key)));
-      p.setMask(this.mask);
+      this.clip.apply(p);
       p.play(animKey(k, 'sortIdle'));
       return p;
     };
@@ -216,7 +216,7 @@ export class IntroDemo {
       case 'van': {
         this.person.setVisible(false);
         this.van = add(sc.add.sprite(this.cx, this.h - 37, 'prop_van', 1).setOrigin(0.5, 1));
-        this.van.setMask(this.mask);
+        this.clip.apply(this.van);
         const b = add(new Button(sc, 8, this.h - 34, bw, 26, '行け!', { color: 'go', size: FS.body }));
         b.hit.disableInteractive();
         this.hand.setVisible(true);
@@ -234,7 +234,7 @@ export class IntroDemo {
         this.person.setVisible(false);
         const sp = (key: string, x: number): Phaser.GameObjects.Sprite => {
           const p = add(sc.add.sprite(x, this.feetY, key).setOrigin(...originFor(key)));
-          p.setMask(this.mask);
+          this.clip.apply(p);
           p.play(animKey(key, 'sortIdle'));
           return p;
         };
@@ -251,7 +251,7 @@ export class IntroDemo {
         const civ = add(sc.add.sprite(this.cx, this.feetY, 'uncle_civ', 0).setOrigin(...originFor('uncle_civ')));
         civ.play(animKey('uncle_civ', 'surprised'));
         const ship = add(sc.add.sprite(this.cx, 42, 'prop_ufo', 2).setOrigin(...originFor('prop_ufo')));
-        for (const o of [beam, civ, ship]) o.setMask(this.mask);
+        for (const o of [beam, civ, ship]) this.clip.apply(o);
         this.ufo = { ship, beam, civ };
         this.caption.setText('たすけて！');
         break;
@@ -287,11 +287,11 @@ export class IntroDemo {
         const civ = add(sc.add.sprite(this.cx + 28, this.feetY, 'tw_florist').setOrigin(...originFor('tw_florist')).setFlipX(true));
         civ.play(animKey('tw_florist', 'idle'));
         const edges = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([ex, ey]) =>
-          add(sc.add.image(ex, ey, 'prop_plant', 0).setOrigin(0.5, 1).setTintFill(PSY_EDGE)));
+          add(sc.add.image(ex, ey, 'prop_plant', 0).setOrigin(0.5, 1).setTint(PSY_EDGE).setTintMode(Phaser.TintModes.FILL)));
         const plant = add(sc.add.image(0, 0, 'prop_plant', 0).setOrigin(0.5, 1));
         const spark = add(sc.add.sprite(0, 0, 'fx_psy_spark', 0));
         spark.play(animKey('fx_psy_spark', 'play'));
-        for (const o of [civ, plant, spark, ...edges]) o.setMask(this.mask);
+        for (const o of [civ, plant, spark, ...edges]) this.clip.apply(o);
         this.carry = { plant, edges, spark };
         this.caption.setText('あぶない！');
         break;
@@ -525,7 +525,7 @@ export class IntroDemo {
       desk: big ? { x: 29, y: this.feetY, scale } : { x: 24, y: this.feetY },
       depth: 0, container: this.root
     });
-    for (const o of desk.objects) (o as unknown as Phaser.GameObjects.Components.Mask).setMask(this.mask);
+    for (const o of desk.objects) this.clip.apply(o);
     desk.setLook(CALM_LOOK);
     return desk;
   }

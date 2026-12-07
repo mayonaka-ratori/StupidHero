@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@fontsource/dotgothic16": "^5.3.2",
-    "phaser": "^3.90.0"
+    "phaser": "^4.2.1"
   },
   "devDependencies": {
     "playwright-core": "1.56",

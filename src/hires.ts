@@ -13,6 +13,9 @@ export let RES = 1;
 
 let installed = false;
 
+/** シーンのカメラにつける印 */
+const HIRES = Symbol('hires');
+
 export function installHiRes(res: number): void {
   RES = Math.max(1, Math.round(res));
   if (installed) return;
@@ -28,10 +31,20 @@ export function installHiRes(res: number): void {
   const origViewport = Cam.setViewport;
   const origAdd = CM.add;
   const mul = (v: number | undefined): number | undefined => (v === undefined ? undefined : v * RES);
-  Cam.setZoom = function (x = 1, y = x) { return origZoom.call(this, x * RES, y * RES); };
-  Cam.setViewport = function (x, y, w, h) { return origViewport.call(this, x * RES, y * RES, mul(w), mul(h)); };
+  // RES 倍にするのは、シーンのカメラ(cameras.add で作ったもの)だけ。
+  // Phaser 4 はフィルターや Graphics の中でも別のカメラを作って setZoom などを呼ぶので、それは変えない
+  type Marked = { [HIRES]?: boolean };
+  Cam.setZoom = function (x = 1, y = x) {
+    const r = (this as Marked)[HIRES] ? RES : 1;
+    return origZoom.call(this, x * r, y * r);
+  };
+  Cam.setViewport = function (x, y, w, h) {
+    if (!(this as Marked)[HIRES]) return origViewport.call(this, x, y, w, h);
+    return origViewport.call(this, x * RES, y * RES, mul(w), mul(h));
+  };
   CM.add = function (x, y, w, h, makeMain, name) {
     const cam = origAdd.call(this, mul(x), mul(y), mul(w), mul(h), makeMain, name);
+    (cam as Marked)[HIRES] = true;
     cam.setOrigin(0, 0);
     cam.setZoom(1);
     return cam;
