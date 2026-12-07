@@ -19,7 +19,8 @@ import { dirname, join, relative } from 'node:path';
 
 const args = process.argv.slice(2);
 const quick = args.includes('--quick');
-const outArg = args.filter((a) => !a.startsWith('--'))[1];
+const pos = args.filter((a) => !a.startsWith('--'));
+const outArg = pos.length > 1 ? pos[1] : pos[0];
 const outFile = outArg && outArg !== '-' ? outArg : 'dashboard/index.html';
 
 // Windows では npx が npx.cmd なので、シェルを通して呼ぶ

@@ -16,13 +16,16 @@ export interface ArtManifest { sheets?: string[]; images?: string[] }
  */
 export function loadArtPngs(scene: Phaser.Scene, manifest: ArtManifest | undefined, dir = 'art/'): Set<string> {
   const skip = new Set<string>();
-  for (const key of manifest?.sheets ?? []) {
+  // manifest が壊れている(配列でない)ときも、読み込まずにコードで描く絵へ進む
+  const sheets = manifest && Array.isArray(manifest.sheets) ? manifest.sheets : [];
+  const images = manifest && Array.isArray(manifest.images) ? manifest.images : [];
+  for (const key of sheets) {
     const def = SHEETS.find((d) => d.key === key);
     if (!def) continue;
     scene.load.spritesheet(key, `${dir}${key}.png`, { frameWidth: def.frameW, frameHeight: def.frameH });
     skip.add(key);
   }
-  for (const key of manifest?.images ?? []) {
+  for (const key of images) {
     if (!IMAGES.some((d) => d.key === key)) continue;
     scene.load.image(key, `${dir}${key}.png`);
     skip.add(key);

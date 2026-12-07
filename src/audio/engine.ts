@@ -152,8 +152,9 @@ export class Engine implements AudioEngine {
       const vol = Math.max(0, Math.min(2, opts?.volume ?? 1));
       const g = ctx.createGain();
       g.gain.value = vol;
-      g.connect(mix.sfx);
       const end = fn(ctx, g, now + 0.005, Math.max(0.25, Math.min(4, opts?.pitch ?? 1)));
+      // fn が投げたあとに接続しないように、音を作ってから出力につなぐ
+      g.connect(mix.sfx);
       this.voiceEnds.push(end);
       setTimeout(() => g.disconnect(), (end - now) * 1000 + 300);
     } catch {

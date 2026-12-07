@@ -456,7 +456,8 @@ export class SortScene extends Phaser.Scene {
         s.setFlipX(false);
         s.play(animKey(key, 'sortIdle'));
         this.idle = true;
-        if (this.state === 'play') this.locked = false;
+        // 入れ替わり中に始めた指の動きは、新しい人に持ちこまない
+        if (this.state === 'play') { this.locked = false; this.swipe.reset(); }
       }
     });
   }
@@ -514,7 +515,7 @@ export class SortScene extends Phaser.Scene {
   }
 
   private snapBack(): void {
-    if (this.state !== 'play') return;
+    if (this.state !== 'play' || this.locked) return;
     this.dragDx = 0;
     this.hidePreview();
     const s = this.card;
@@ -663,13 +664,16 @@ export class SortScene extends Phaser.Scene {
     this.locked = true;
     this.hideGuide();
     this.swipe.reset();
+    this.dragDx = 0;
+    this.hidePreview();
     this.hintTimer?.remove();
     this.alarm.stop();
     audio.sfx('timeUp');
     flash(this, UI.bad, 2);
     this.tweens.killTweensOf(this.card);
-    // くずれの途中で時間切れになったら、仕分けの動きに戻す
-    if (this.glitching) { this.glitching = false; this.card.play(animKey(this.card.texture.key, 'sortIdle')); }
+    // くずれや歩きの途中で時間切れになったら、仕分けの動きに戻す
+    this.glitching = false;
+    this.card.play(animKey(this.card.texture.key, 'sortIdle')).setFlipX(false);
     this.card.setPosition(CX, FEET_Y).setAngle(0);
     this.shadow.setVisible(true).setX(CX);
     const filled = fillUnsorted(this.run);

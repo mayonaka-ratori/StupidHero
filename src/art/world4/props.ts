@@ -189,7 +189,7 @@ function tank(broken: boolean): PixelGrid {
   P.fill(P.mask().rect(9, 18, 22, 3), WATER[2], { sep: 'outline', flat: true });
   P.line([12, 20], [14, 20], LEAF[1]);
   // 床の水たまり
-  P.fill(P.mask().ellipse(20, 31, 19, 1.4), WATER[1], { sep: 'none', flat: true });
+  P.fill(P.mask().ellipse(20, 30, 19, 1.4), WATER[1], { sep: 'none', flat: true });
   P.fill(P.mask().rect(35, 23, 3, 8), WATER[1], { sep: 'none', flat: true });
   sprite(P, 6, 28, ['.oo.o', 'ooooo', '.oo.o'], { o: FISH[0] });
   sprite(P, 28, 26, ['y.yy.', 'yyyyy'], { y: FISH[1] });

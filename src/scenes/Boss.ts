@@ -307,9 +307,12 @@ export class BossScene extends Phaser.Scene {
     }
 
     // どこを触っても音を出せるようにし、始まりのセリフは触ると早送りする
-    this.input.on('pointerdown', () => {
+    // (カットインの上のタップは、カットインが自分で文字送りを飛ばす。ここでも飛ばすと2回進む)
+    this.input.on('pointerdown', (_p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       audio.unlock();
-      if (this.phase !== 'fight') this.cut.skip();
+      if (this.phase === 'fight') return;
+      const onCut = over.length > 0 && over.every((o) => o.parentContainer === this.cut);
+      if (!onCut) this.cut.skip();
     });
 
     audio.playBgm(this.def.bgm.boss);

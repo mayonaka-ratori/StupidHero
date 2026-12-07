@@ -296,21 +296,29 @@ export class ElevatorScene extends Phaser.Scene {
     return spawnFx(this, key, x, y, { depth: opt.depth ?? 700, scale: opt.scale, loop: opt.loop, flipX: opt.flip });
   }
 
-  /** 動きを tween で(x、y、lift、それと絵の大きさ) */
-  private moveTo(a: Actor, x: number, y: number, ms: number, opt: { lift?: number; scale?: number; ease?: string } = {}): Promise<void> {
+  /** 同じ人への moveTo は新しいものが勝つ(古い tween が終わったときに座標を書き戻さないように)。解決は最後まで動いたか */
+  private moveSeq = new WeakMap<Actor, number>();
+
+  private moveTo(a: Actor, x: number, y: number, ms: number, opt: { lift?: number; scale?: number; ease?: string } = {}): Promise<boolean> {
+    const seq = (this.moveSeq.get(a) ?? 0) + 1;
+    this.moveSeq.set(a, seq);
     const x0 = a.x, y0 = a.y, s0 = a.sprite.scaleX;
     const o = { t: 0 };
     return new Promise((resolve) => {
       this.tweens.add({
         targets: o, t: 1, duration: ms, ease: opt.ease ?? 'Linear',
         onUpdate: () => {
-          if (a.state === 'gone') return;
+          if (a.state === 'gone' || this.moveSeq.get(a) !== seq) return;
           a.x = x0 + (x - x0) * o.t;
           a.y = y0 + (y - y0) * o.t;
           if (opt.lift) a.lift = Math.sin(Math.PI * o.t) * opt.lift;
           if (opt.scale !== undefined) a.sprite.setScale(s0 + (opt.scale - s0) * o.t);
         },
-        onComplete: () => { if (a.state !== 'gone') { a.x = x; a.y = y; if (opt.lift) a.lift = 0; } resolve(); }
+        onComplete: () => {
+          const done = a.state !== 'gone' && this.moveSeq.get(a) === seq;
+          if (done) { a.x = x; a.y = y; if (opt.lift) a.lift = 0; }
+          resolve(done);
+        }
       });
     });
   }
@@ -457,7 +465,7 @@ export class ElevatorScene extends Phaser.Scene {
         }
         this.time.delayedCall(220, () => {
           if (this.phase !== 'rush') return;
-          void this.moveTo(h, homeX, LIFT_SPOT.hero.y, 180).then(() => { if (this.phase === 'rush' && !this.stopHandler) this.stance(); });
+          void this.moveTo(h, homeX, LIFT_SPOT.hero.y, 180).then((ok) => { if (ok && this.phase === 'rush' && !this.stopHandler) this.stance(); });
         });
       }
     });
@@ -468,8 +476,8 @@ export class ElevatorScene extends Phaser.Scene {
     const a = m.a!;
     a.state = 'down';
     a.faceLeft(true).play('knocked', true);
-    void this.moveTo(a, LIFT_SPOT.door.x + 2, LIFT_SPOT.door.y + 2, 360, { lift: 30, scale: 0.6, ease: 'Sine.easeOut' }).then(() => {
-      if (a.state === 'gone') return;
+    void this.moveTo(a, LIFT_SPOT.door.x + 2, LIFT_SPOT.door.y + 2, 360, { lift: 30, scale: 0.6, ease: 'Sine.easeOut' }).then((ok) => {
+      if (!ok) return;
       this.fx('fx_kiran', a.x, a.y - 30, { depth: DEPTH_DOOR - 1 });
       a.destroy();
       m.state = 'gone';
@@ -497,8 +505,8 @@ export class ElevatorScene extends Phaser.Scene {
       if (!a.standing) return;
       a.faceLeft(true).play('walk', true, 2);
       const ms = (Math.hypot(a.x - slot.x, a.y - slot.y) / WALK_BACK) * 1000;
-      void this.moveTo(a, slot.x, slot.y, ms).then(() => {
-        if (!a.standing) return;
+      void this.moveTo(a, slot.x, slot.y, ms).then((ok) => {
+        if (!ok || !a.standing) return;
         a.faceLeft(false).play('idle', true);
         a.sprite.anims.setProgress(this.rng.float(0, 1));
         m.state = 'back';
@@ -581,7 +589,7 @@ export class ElevatorScene extends Phaser.Scene {
     for (const m of villains) {
       const a = m.a!;
       a.faceLeft(false).play('walk', true, 3);
-      void this.moveTo(a, LIFT_SPOT.door.x, LIFT_SPOT.door.y, 550).then(() => { a.destroy(); m.state = 'gone'; });
+      void this.moveTo(a, LIFT_SPOT.door.x, LIFT_SPOT.door.y, 550).then((ok) => { if (!ok) return; a.destroy(); m.state = 'gone'; });
     }
     h.faceLeft(false).play('okay', true);
     audio.sfx('okay');

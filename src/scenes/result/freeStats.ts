@@ -188,7 +188,8 @@ export function freeWindow(env: WindowEnv, s: StageStats, opt: FreeWindowOptions
 function slowTag(scene: Phaser.Scene, x: number, y: number): number {
   const t = new PixelText(scene, x + 3, y + 1, 'ゆっくり', { size: FS.small, color: 0xffffff });
   const w = Math.ceil(t.width) + 6;
-  const g = scene.add.graphics().setDepth(t.depth - 1);
+  const g = scene.add.graphics().setDepth(t.depth);
+  t.setDepth(t.depth + 1);
   g.fillStyle(UI.black, 1).fillRect(x - 1, y - 1, w + 2, 13);
   g.fillStyle(UI.civ, 1).fillRect(x, y, w, 11);
   return w;

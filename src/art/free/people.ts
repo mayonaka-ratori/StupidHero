@@ -119,7 +119,7 @@ function fpMohawkSheets(): PixelGrid[][] {
     lookFor: (_p, row) => (row >= 3 ? noKnife : look)
   });
   // 悪さ:ナイフで脅す(振りかぶる → 踏みこむ → 前へ突き出す(当たり) → 突きつけたまま)
-  const f0 = arm(withFace(clonePose(body), 'angry'), [41, 16], [41, 9], -1.75);
+  const f0 = arm(withFace(clonePose(body), 'angry'), [41, 16], [41, 11], -1.75);
   f0.head = [33, 19]; f0.neck = [32, 20];
   const f1 = arm(withFace(clonePose(body), 'angry'), [45, 19], [50, 17], -0.6);
   f1.head = [37, 19]; f1.neck = [35, 20];
