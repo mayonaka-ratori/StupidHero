@@ -9,8 +9,8 @@ on:
       ref:
         description: 公開する版(タグかブランチかコミット)
         required: true
-        # いま公開している版(ステージ1からステージ4とフリープレイ。結果発表の技にアッパー、飛び蹴り、投げ、ヒップアタックを足す、テストの整理まで)
-        default: 280d3ffe38133a42c8ae07db09b59f7c70aca619
+        # いま公開している版(ステージ1からステージ4とフリープレイ。結果発表の技、テストの整理、コード全体のレビューの直し、Phaser 4.2.1への更新まで)
+        default: 8db8190d19c4eb15b3f5211b1ccfb945d71bc720
 
 permissions:
   contents: read
