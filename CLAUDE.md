@@ -1,6 +1,6 @@
 # StupidHero
 
-スマホのブラウザで遊ぶゲームです。中身は`README.md`、コードの地図とコマンドは`docs/DEVELOP.md`にあります。
+スマホのブラウザで遊ぶゲームです(TypeScript、Phaser 4、Vite)。遊び方とコマンドは`README.md`にあります。
 
 ## 作業の始めと終わりにすること
 
@@ -8,7 +8,7 @@
 
 始めるとき:
 
-1. `docs/BOARD.md`を読む。「質問」に答えが書いてあれば、それに合わせて作業する。終わったものを移した`docs/BOARD_ARCHIVE.md`は、昔の決まりを調べるときだけ読む
+1. `docs/BOARD.md`を読む。「質問」に答えが書いてあれば、それに合わせて作業する
 2. これからやる作業を「やること」の表に`doing`で書く(なければ足す)
 
 作業の途中:
@@ -17,10 +17,25 @@
 
 終わるとき:
 
-1. 「やること」の状態を直す(終わったら`done`)。`done`の行が、やることと質問のどちらかで5行より多くなったら、古いものから`docs/BOARD_ARCHIVE.md`の同じ表へ移す
-2. `npm run dashboard`でダッシュボードを作り直す。テストか型の確かめが落ちると終了コード1になるので、直してから次へ進む
-3. 書き出した`dashboard/index.html`を、Artifactとして次のURLに公開し直す(`url`に渡す。新しいURLは作らない)
+1. 「やること」の状態を直す(終わったら`done`)。`done`の行が、やることと質問のどちらかで3行より多くなったら、古いものから`docs/BOARD_ARCHIVE.md`の同じ表の下へ、IDを変えずに移す
+2. `npm run dashboard`でダッシュボードを作り直す。テストか型の確認が落ちると終了コード1になるので、直してから次へ進む
+3. 書き出した`dashboard/index.html`を、次のArtifactに公開し直す(新しいArtifactは作らない)
    https://claude.ai/artifact/QoqCezjV6V5XfcT1veYkjH
+
+## どのドキュメントを読むか
+
+始めに読むのは`docs/BOARD.md`だけです。ほかは作業に要るときに、要る節だけを読みます。仕様書は大きいので、`grep -n "^#" ファイル名`で見出しを見てから、その節だけを読みます。
+
+| ファイル | 読むとき |
+|---|---|
+| `docs/DEVELOP.md` | コードをさわるとき。フォルダの中身、場面の流れ、テスト、文章の決まり、絵の差し替え、公開のしかた |
+| `docs/DEV_TOOLS.md` | ブラウザで動かして確認するとき。途中の場面から始めるURL、開発用のページ、`tools/`のスクリプト |
+| `docs/SPEC.md` | ステージ1と全部のステージに共通するゲームの決まり |
+| `docs/STAGE2.md`、`docs/STAGE3.md`、`docs/STAGE4.md` | そのステージで足したことと変えたこと |
+| `docs/STAGE3_TEXT.md`、`docs/STAGE4_TEXT.md` | ステージ3と4の文(セリフ、プロフィールなど) |
+| `docs/FREEPLAY.md` | フリープレイの決まり |
+| `docs/ART_SPEC.md` | 絵の決まり(大きさ、色、並べ方) |
+| `docs/BOARD_ARCHIVE.md`、`docs/ARCHIVE_NOTES.md` | 昔の決まりや、なぜそう作ったかを調べるときだけ。終わったやることと質問、作り終えたときのメモ |
 
 ## 文の書き方
 
