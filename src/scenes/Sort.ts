@@ -210,8 +210,8 @@ export class SortScene extends Phaser.Scene {
   private buildAction(W: number): void {
     // 暗くしたステージの背景と、真ん中のスポットライト
     const wave = currentWave(this.run);
-    drawStageBg(this, bgForWave(this.run.stage.def, wave.no));
-    this.add.image(0, 0, spotlightDim(this, CX, FEET_Y)).setOrigin(0).setDepth(Z.dim);
+    const bgLayers = drawStageBg(this, bgForWave(this.run.stage.def, wave.no));
+    this.add.image(0, 0, spotlightDim(this, CX, FEET_Y, bgLayers)).setOrigin(0).setDepth(Z.dim);
     const pool = this.add.graphics().setDepth(Z.dim + 0.5);
     drawLightPool(pool, CX, FEET_Y + 1, 46, 7);
     // 左右の端の光(左が赤でワル、右が青で市民)

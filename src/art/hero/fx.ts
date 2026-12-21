@@ -188,8 +188,13 @@ const rubble: FxMaker = (w, h, n) => gridFrames(w, h, n, (g) => {
 });
 
 // ---------- オーラ ----------
-const aura: FxMaker = (w, h, n) => gridFrames(w, h, n, (g, i) => {
-  const cx = w / 2, cy = h / 2 + 2, rx = 17, ry = 28;
+const aura: FxMaker = (w, h, n) => auraFrames(w, h, n, 1);
+/** タイトルの大きな絵(hero_key)の後ろに出すオーラ。fx_aura と同じ形を2倍の細かさで描く */
+const auraKey: FxMaker = (w, h, n) => auraFrames(w, h, n, 2);
+
+/** オーラのコマ。s は細かさの倍率(大きさも s 倍) */
+const auraFrames = (w: number, h: number, n: number, s: number): PixelGrid[] => gridFrames(w, h, n, (g, i) => {
+  const cx = w / 2, cy = h / 2 + 2 * s, rx = 17 * s, ry = 28 * s;
   const ph = i * 1.6;
   fillWhere(g, (px, py) => {
     const a = Math.atan2(py - cy, px - cx);
@@ -206,8 +211,8 @@ const aura: FxMaker = (w, h, n) => gridFrames(w, h, n, (g, i) => {
   });
   // 立ちのぼる光の粒
   const rnd = rng(100 + i);
-  for (let k = 0; k < 7; k++) {
-    const x = cx + (rnd() - 0.5) * 34, y = 4 + rnd() * 20 + ((i * 5) % 8);
+  for (let k = 0; k < 7 * s; k++) {
+    const x = cx + (rnd() - 0.5) * 34 * s, y = (4 + rnd() * 20 + ((i * 5) % 8)) * s;
     if (Math.hypot((x - cx) / rx, (y - cy) / ry) < 0.8) continue;
     g.px(Math.round(x), Math.round(y), k % 2 ? Y : G);
     if (k % 3 === 0) g.px(Math.round(x), Math.round(y) + 1, G);
@@ -486,6 +491,7 @@ export const FX: Record<string, FxMaker> = {
   fx_shadow: shadow,
   fx_rubble: rubble,
   fx_aura: aura,
+  fx_aura_key: auraKey,
   fx_trail: trail,
   fx_punch: punchFx,
   fx_shockwave: shockwave,

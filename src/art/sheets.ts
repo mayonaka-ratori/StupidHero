@@ -64,6 +64,12 @@ const HERO: SheetDef = {
   ]
 };
 
+/** タイトルの大きな絵(ヒーローの決めポーズ)。ふつうのコマの2倍の細かさ。等倍で出す */
+const HERO_KEY: SheetDef = {
+  key: 'hero_key', frameW: 128, frameH: 128, cols: 4, anchor: 'feet',
+  rows: [a('idle', 4, 5, true, 'タイトルの決めポーズ。前を指さし、マントと髪がなびく(2倍の細かさ)')]
+};
+
 const face = (key: string, rows: [string, string][]): SheetDef => ({
   key, frameW: 48, frameH: 48, cols: 2, anchor: 'center',
   rows: rows.map(([name, note]) => a(name, 2, 8, true, `${note}(左:口を閉じる、右:口を開ける)`))
@@ -209,6 +215,7 @@ const withTells = (...defs: SheetDef[]): SheetDef[] => defs.flatMap((d) => [d, .
 
 export const SHEETS: SheetDef[] = [
   HERO,
+  HERO_KEY,
   face('face_hero', [['smug', 'ドヤ顔'], ['oops', 'やっちまった(汗)'], ['smile', '笑顔'], ['fired', 'やる気(叫ぶ)'], ['shock', '青ざめ(汗)']]),
   face('face_operator', [['normal', 'ふつう'], ['panic', 'あせり(汗)'], ['deadpan', 'あきれ(ツッコミ)'], ['hype', 'ノリノリ']]),
   ...withTells(person('hoodie_civ', false), person('hoodie_bad', true)),
@@ -267,6 +274,7 @@ export const SHEETS: SheetDef[] = [
   fx('fx_shadow', 32, 8, 1, 1, false, '足元の影'),
   fx('fx_rubble', 48, 24, 1, 1, false, '勝利ポーズのがれき'),
   fx('fx_aura', 64, 64, 4, 12, true, '体を包むオーラ'),
+  fx('fx_aura_key', 128, 128, 4, 12, true, 'タイトルの大きな絵(hero_key)を包むオーラ。fx_auraを2倍の細かさで描いたもの'),
   fx('fx_trail', 48, 32, 4, 16, true, '光の尾'),
   fx('fx_punch', 32, 24, 4, 16, true, '飛んでいく光の拳'),
   fx('fx_shockwave', 96, 32, 4, 12, false, '着地の衝撃波'),

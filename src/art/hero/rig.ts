@@ -83,6 +83,18 @@ const BODY = {
 type Paint = (t: number, s: number, x: number, y: number) => string | null;
 
 /**
+ * 細かさの倍率(タイトルの大きな絵だけ2。ふつうは1)。形の数字は64ドットのコマのまま使い、
+ * 格子のドットを倍率ぶん細かくして描く。paint や格子に渡す x, y は細かい格子のドット
+ */
+let SS = 1;
+/** 細かい格子のドット x の真ん中を、64ドットのコマの位置にする */
+const at = (x: number): number => (x + 0.5) / SS;
+/** 64ドットのコマの1ドットを、細かい格子の SS×SS のドットで塗る */
+function px64(g: PixelGrid, x: number, y: number, c: string): void {
+  for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) g.px(x * SS + i, y * SS + j, c);
+}
+
+/**
  * 太さが変わる棒を描く。t は a→b の割合、s は光の当たり方(-1〜1)。
  * caps = false のときは両端を丸めない(ブーツの口などに使う)
  */
@@ -92,8 +104,8 @@ function rod(g: PixelGrid, a: V, b: V, r0: number, r1: number, paint: Paint, cap
   const y0 = Math.floor(Math.min(a.y, b.y) - rmax - 1), y1 = Math.ceil(Math.max(a.y, b.y) + rmax + 1);
   const dx = b.x - a.x, dy = b.y - a.y;
   const len2 = dx * dx + dy * dy || 1e-6;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const px = x + 0.5, py = y + 0.5;
+  for (let y = y0 * SS; y < (y1 + 1) * SS; y++) for (let x = x0 * SS; x < (x1 + 1) * SS; x++) {
+    const px = at(x), py = at(y);
     const tr = ((px - a.x) * dx + (py - a.y) * dy) / len2;
     if (!caps && (tr < 0 || tr > 1)) continue;
     const t = clamp01(tr);
@@ -116,8 +128,8 @@ const gold4 = (s: number, back: boolean): string =>
 function box(g: PixelGrid, c: V, d: V, ha: number, hc: number, paint: (s: number, u: number, v: number, x: number, y: number) => string | null): void {
   const n = { x: -d.y, y: d.x };
   const R = Math.max(ha, hc) + 1;
-  for (let y = Math.floor(c.y - R); y <= Math.ceil(c.y + R); y++) for (let x = Math.floor(c.x - R); x <= Math.ceil(c.x + R); x++) {
-    const p = { x: x + 0.5 - c.x, y: y + 0.5 - c.y };
+  for (let y = Math.floor((c.y - R) * SS); y <= Math.ceil((c.y + R) * SS); y++) for (let x = Math.floor((c.x - R) * SS); x <= Math.ceil((c.x + R) * SS); x++) {
+    const p = { x: at(x) - c.x, y: at(y) - c.y };
     const u = dot(p, d) / ha, v = dot(p, n) / hc;
     if (u ** 4 + v ** 4 > 1) continue;
     const s = (p.x * LIGHT.x + p.y * LIGHT.y) / Math.max(ha, hc);
@@ -293,7 +305,7 @@ function drawLeg(g: PixelGrid, j: LegJ, leg: Leg, back: boolean): void {
   const bias = back ? -0.1 : 0;
   const ft = footShape(j, !!leg.front);
   // 足の裏より下は塗らない(足の裏を平らにする)
-  const above = (x: number, y: number): boolean => dot(sub({ x: x + 0.5, y: y + 0.5 }, j.ankle), ft.nrm) <= SOLE;
+  const above = (x: number, y: number): boolean => dot(sub({ x: at(x), y: at(y) }, j.ankle), ft.nrm) <= SOLE;
   const boot = (_t: number, s: number, x: number, y: number): string | null => (above(x, y) ? RED[shade3(s + bias)] : null);
   // もも
   // ももは付け根で太く、ひざへ細くする
@@ -307,8 +319,8 @@ function drawLeg(g: PixelGrid, j: LegJ, leg: Leg, back: boolean): void {
   const fl = len(sub(ft.toe, ft.heel));
   const x0 = Math.floor(Math.min(ft.heel.x, ft.toe.x) - 4), x1 = Math.ceil(Math.max(ft.heel.x, ft.toe.x) + 4);
   const y0 = Math.floor(Math.min(ft.heel.y, ft.toe.y) - 4), y1 = Math.ceil(Math.max(ft.heel.y, ft.toe.y) + 4);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const p = sub({ x: x + 0.5, y: y + 0.5 }, ft.heel);
+  for (let y = y0 * SS; y < (y1 + 1) * SS; y++) for (let x = x0 * SS; x < (x1 + 1) * SS; x++) {
+    const p = sub({ x: at(x), y: at(y) }, ft.heel);
     const along = Math.max(0, Math.min(fl, dot(p, fd)));
     const off = sub(p, { x: fd.x * along, y: fd.y * along });
     if (len(off) > ft.r || !above(x, y)) continue;
@@ -316,16 +328,16 @@ function drawLeg(g: PixelGrid, j: LegJ, leg: Leg, back: boolean): void {
     g.px(x, y, RED[shade3(s)]);
   }
   // 足の裏の1列は暗く
-  for (let y = y0 - 4; y <= y1 + 4; y++) for (let x = x0 - 4; x <= x1 + 4; x++) {
+  for (let y = (y0 - 4) * SS; y < (y1 + 5) * SS; y++) for (let x = (x0 - 4) * SS; x < (x1 + 5) * SS; x++) {
     if (!g.get(x, y) || g.get(x, y) === blue[0] || g.get(x, y) === blue[1] || g.get(x, y) === blue[2]) continue;
-    const dp = dot(sub({ x: x + 0.5, y: y + 0.5 }, j.ankle), ft.nrm);
-    if (dp > SOLE - 1) g.px(x, y, RED[2]);
+    const dp = dot(sub({ x: at(x), y: at(y) }, j.ankle), ft.nrm);
+    if (dp > SOLE - 1 / SS) g.px(x, y, RED[2]);
   }
   // ブーツの口の金の折り返し(少し太い)
   rod(g, top, add(top, j.sd, 1.4), 3.5, 3.5, (_t, s) => gold4(s, back), false);
   // 光の粒(白)
   const sh = add(add(top, j.sd, 1.4 + (BODY.shin - 2) * 0.55), { x: -j.sd.y, y: j.sd.x }, j.sd.y >= 0 ? 1.6 : -1.6);
-  g.px(Math.floor(sh.x), Math.floor(sh.y), WHITE);
+  g.px(Math.floor(sh.x * SS), Math.floor(sh.y * SS), WHITE);
 }
 
 function drawCape(g: PixelGrid, n: V, c: Cape, floor: number): void {
@@ -333,8 +345,8 @@ function drawCape(g: PixelGrid, n: V, c: Cape, floor: number): void {
   const s = { x: -d.y, y: d.x };
   const w0 = 2.6, w1 = c.w ?? 8, bend = c.bend ?? 0, amp = c.amp ?? 1.4;
   const folds = 1.0 + w1 / 7; // ひだの数
-  for (let y = 0; y < Math.min(g.h, floor); y++) for (let x = 0; x < g.w; x++) {
-    const rx = x + 0.5 - n.x, ry = y + 0.5 - n.y;
+  for (let y = 0; y < Math.min(g.h, floor * SS); y++) for (let x = 0; x < g.w; x++) {
+    const rx = at(x) - n.x, ry = at(y) - n.y;
     const v = rx * d.x + ry * d.y;
     if (v < -1.5) continue;
     const t = clamp01(v / c.len);
@@ -347,7 +359,7 @@ function drawCape(g: PixelGrid, n: V, c: Cape, floor: number): void {
     const tip = c.len + amp * Math.cos(fr * Math.PI * 2);
     if (v > tip) continue;
     // 外側のふちは裏地がのぞいて暗い
-    const rim = u > half - 0.9;
+    const rim = u > half - (SS > 1 ? 0.6 : 0.9);
     let col: string;
     if (rim) col = RED[2];
     else if (fr < 0.3) col = RED[0];
@@ -440,7 +452,7 @@ const STAR = [
 
 function drawTorso(g: PixelGrid, F: BodyFrame): void {
   for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
-    const { u, w } = F.inv(x + 0.5, y + 0.5);
+    const { u, w } = F.inv(at(x), at(y));
     const ext = torsoWidth(w);
     if (!ext) continue;
     const [l, r] = ext;
@@ -471,10 +483,42 @@ function drawTorso(g: PixelGrid, F: BodyFrame): void {
 function drawTorsoMarks(g: PixelGrid, F: BodyFrame): void {
   // 胸の星(傾けず、胸の位置に置く)
   const c = F.L(1.0, 10.1);
-  stamp(g, STAR, HERO_KEYS, Math.round(c.x - 2.5), Math.round(c.y - 2), false);
+  if (SS === 1) stamp(g, STAR, HERO_KEYS, Math.round(c.x - 2.5), Math.round(c.y - 2), false);
+  else stamp(g, STAR2, HERO_KEYS, Math.round((c.x - 2.5) * SS), Math.round((c.y - 2) * SS), false);
 }
 
+/** 細かい格子(2倍)の胸の星 */
+const STAR2 = [
+  '....HH....',
+  '....H1....',
+  '...H111...',
+  'HH1111112.',
+  '.2111112..',
+  '..21112...',
+  '..21.12...',
+  '..2...2...'
+];
+
 // ---------- 組み立て ----------
+
+/** 2倍の細かさで描く頭(手で打った絵)。首の点とポニーテールの付け根は heads.ts と同じ(64ドットのコマの位置) */
+export interface HiHead { rows: readonly string[] }
+
+/**
+ * タイトルの大きな絵のために、ポーズを ss 倍の細かさで描く。頭は head(ss 倍の大きさで手で打った絵)を使う。
+ * 形はふつうのコマと同じ数字で決まる
+ */
+export function renderPoseHi(p: Pose, ss: number, head: HiHead): PixelGrid {
+  SS = ss;
+  HI_HEAD = head;
+  try {
+    return renderPose({ ...p, fix: undefined });
+  } finally {
+    SS = 1;
+    HI_HEAD = undefined;
+  }
+}
+let HI_HEAD: HiHead | undefined;
 
 export function renderPose(p: Pose, size = 64): PixelGrid {
   const lean = p.lean;
@@ -494,12 +538,13 @@ export function renderPose(p: Pose, size = 64): PixelGrid {
   const legs = (): [LegJ, LegJ] => [legJoints(L(-2.8, 1.2), p.lf, fF), legJoints(L(3.4, 1.2), p.lb, fB)];
 
   const legLow = (j: LegJ, leg: Leg, back: boolean): number => {
-    const tmp = new PixelGrid(size, size * 2);
+    const tmp = new PixelGrid(size * SS, size * 2 * SS);
     drawLeg(tmp, j, leg, back);
     clean(tmp);
     let low = -1;
     for (let y = 0; y < tmp.h; y++) if (tmp.cells[y].some((c) => c)) low = y;
-    return low;
+    // 64ドットのコマの行にする
+    return (low + 1) / SS - 1;
   };
   let [jF, jB] = legs();
   if (grounded) {
@@ -527,8 +572,8 @@ export function renderPose(p: Pose, size = 64): PixelGrid {
 
   const rel = (a: Arm): Arm => (p.armRel ? { ...a, a: a.a - lean, ha: a.ha === undefined ? undefined : a.ha - lean } : a);
   const af = rel(p.af), ab = rel(p.ab);
-  const out = new PixelGrid(size, size);
-  const layer = (): PixelGrid => new PixelGrid(size, size);
+  const out = new PixelGrid(size * SS, size * SS);
+  const layer = (): PixelGrid => new PixelGrid(size * SS, size * SS);
   const put = (draw: (g: PixelGrid) => void, after?: (g: PixelGrid) => void, tidy = true): void => {
     const g = layer();
     draw(g);
@@ -562,10 +607,10 @@ export function renderPose(p: Pose, size = 64): PixelGrid {
   }, (g) => {
     // 髪ゴム
     const tx = headX + HEAD_TAIL.x, ty = headY + HEAD_TAIL.y;
-    g.px(Math.floor(tx) - 1, Math.floor(ty) - 1, RED[0]);
-    g.px(Math.floor(tx), Math.floor(ty) - 1, RED[1]);
-    g.px(Math.floor(tx) - 1, Math.floor(ty), RED[1]);
-    g.px(Math.floor(tx), Math.floor(ty), RED[2]);
+    px64(g, Math.floor(tx) - 1, Math.floor(ty) - 1, RED[0]);
+    px64(g, Math.floor(tx), Math.floor(ty) - 1, RED[1]);
+    px64(g, Math.floor(tx) - 1, Math.floor(ty), RED[1]);
+    px64(g, Math.floor(tx), Math.floor(ty), RED[2]);
   });
 
   // 胴の模様(ベルトのつや、スカートのひだ)は1ドットの細かさで描くので、はぐれたドットの掃除はしない
@@ -576,16 +621,18 @@ export function renderPose(p: Pose, size = 64): PixelGrid {
   // 首と頭。首の芯は頭の首の点まで通す(あごと首がずれないように)
   const neckEnd = { x: headX + HEAD_NECK.x, y: headY + HEAD_NECK.y };
   put((g) => {
-    rod(g, neckBase, neckEnd, 1.7, 1.7, (_t, _s, x) => (x + 0.5 < neckEnd.x - 1 ? SKIN[2] : SKIN[1]));
+    rod(g, neckBase, neckEnd, 1.7, 1.7, (_t, _s, x) => (at(x) < neckEnd.x - 1 ? SKIN[2] : SKIN[1]));
   }, (g) => {
-    stamp(g, HEADS[p.face], HERO_KEYS, headX, headY);
+    if (HI_HEAD) stamp(g, HI_HEAD.rows, HERO_KEYS, headX * SS, headY * SS);
+    else stamp(g, HEADS[p.face], HERO_KEYS, headX, headY);
   });
 
   if (!p.afBehindHead) put((g) => drawArm(g, shF, af, false));
 
   // 重ねた部品のすきまにのぞく1ドット(3方をふちに囲まれたもの)は、ふちにする。頭の中(口など)は除く
-  const hw = HEADS[p.face][0].length, hh = HEADS[p.face].length;
-  seal(out, (x, y) => x >= headX && x < headX + hw && y >= headY && y < headY + hh);
+  const headRows = HI_HEAD?.rows ?? HEADS[p.face];
+  const hw = headRows[0].length, hh = headRows.length;
+  seal(out, (x, y) => x >= headX * SS && x < headX * SS + hw && y >= headY * SS && y < headY * SS + hh);
 
   for (const f of p.fix ?? []) applyFix(out, f);
   return out;

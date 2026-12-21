@@ -5,11 +5,13 @@ import { renderPose } from './hero/rig';
 import { HERO_ROWS } from './hero/poses';
 import { drawFaceSheet } from './hero/faces';
 import { FX } from './hero/fx';
+import { buildKeyArt } from './hero/keyart';
 
 /** シートのキー → 行ごとのコマ(絵の決まりのテストでも使う) */
 export function buildHeroSheets(skip: Set<string> = new Set()): Record<string, PixelGrid[][]> {
   const sheets: Record<string, PixelGrid[][]> = {};
   if (!skip.has('hero')) sheets.hero = HERO_ROWS.map((row) => row.map((p) => renderPose(p)));
+  if (!skip.has('hero_key')) sheets.hero_key = [buildKeyArt()];
   if (!skip.has('face_hero')) sheets.face_hero = drawFaceSheet('hero');
   if (!skip.has('face_operator')) sheets.face_operator = drawFaceSheet('operator');
   return { ...sheets, ...buildFxSheets(FX, skip) };

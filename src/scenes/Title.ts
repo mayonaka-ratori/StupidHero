@@ -1,4 +1,5 @@
 // タイトル画面。夜の路地裏で、サーチライトの光の中にヒーローが立つ。
+// ヒーローはタイトル用の大きな絵(hero_key。2倍の細かさで描いたもの)を等倍で出す(引きのばしてドットを大きくしない)。
 // 「タップしてスタート」のタップで音を鳴らし始め、ステージを選ぶ画面(StageSelect)へ。
 // まだどのステージも遊んだことがない人は、ステージを選ぶ画面をとばして、すぐ路地裏の掛け合い(Intro)へ。
 // ロゴの下に、遊び方をひとことで言う帯(タグライン)を出す。
@@ -9,7 +10,8 @@ import Phaser from 'phaser';
 import { SCENES, UI } from '../config';
 import { layout } from '../layout';
 import { audio } from '../audio';
-import { animKey, originFor } from '../art/sheets';
+import { animKey } from '../art/sheets';
+import { KEY_FEET_Y } from '../art/hero/keyart';
 import { purgePersonSheets } from '../art/recolor';
 import { hasAnyRecord, loadRecords, randomSeed, TITLE_COUNT } from '../logic';
 import { openTitleList } from './TitleList';
@@ -54,12 +56,12 @@ export class TitleScene extends Phaser.Scene {
     const pool = this.add.graphics().setDepth(Z.ground + 1);
     drawLightPool(pool, HERO_X, FEET_Y + 1, 40, 6);
 
-    // ヒーロー(2倍)とオーラ
-    const aura = this.add.sprite(HERO_X, FEET_Y - 44, 'fx_aura').setScale(2).setDepth(Z.aura);
-    aura.play(animKey('fx_aura', 'play'));
+    // ヒーロー(タイトル用の大きな絵)とオーラ
+    const aura = this.add.sprite(HERO_X, FEET_Y - 44, 'fx_aura_key').setDepth(Z.aura);
+    aura.play(animKey('fx_aura_key', 'play'));
     flicker(this, aura);
-    this.hero = this.add.sprite(HERO_X, FEET_Y, 'hero').setOrigin(...originFor('hero')).setScale(2).setDepth(Z.actor);
-    this.hero.play(animKey('hero', 'idle'));
+    this.hero = this.add.sprite(HERO_X, FEET_Y, 'hero_key').setOrigin(0.5, KEY_FEET_Y / 128).setDepth(Z.actor);
+    this.hero.play(animKey('hero_key', 'idle'));
 
     // キラキラをときどき散らす
     this.time.addEvent({ delay: 260, loop: true, callback: () => this.sparkle() });
@@ -240,7 +242,12 @@ export class TitleScene extends Phaser.Scene {
     audio.playBgm('title');
     audio.sfx('button');
     flash(this, 0xffffff, 2);
-    this.hero.play(animKey('hero', 'okay'));
+    // 大きな絵は1行だけなので、小さく跳ねて応える
+    const y0 = this.hero.y;
+    this.tweens.add({
+      targets: this.hero, y: y0 - 8, duration: 110, yoyo: true, ease: 'Quad.easeOut',
+      onUpdate: () => { this.hero.y = Math.round(this.hero.y); }
+    });
     this.kiran();
     // 初めての人は、開いているステージが路地裏だけなので、選ぶ画面を出さずに始める
     const first = !hasAnyRecord();

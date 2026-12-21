@@ -1,6 +1,6 @@
 // いくつものシーン(タイトル、掛け合い、仕分け、結果発表、ボス戦、答え合わせ、結果など)で使う小さな道具。
 //   drawStageBg(this, def.bg)  ステージの背景(遠く、壁、地面)を置く。bg を省くと路地裏
-//   spotlightDim(this)         スポットライトの形に穴のあいた「暗くする網目」のテクスチャ
+//   spotlightDim(this, ..., bg) スポットライトの形に穴のあいた、背景を暗い色の段で描き直したテクスチャ
 //   edgeGlow(g, side, level)   画面の左右の端を光らせる帯を描く
 //   flicker(this, obj)         1コマおきに見えたり消えたりさせる(半透明の代わり)
 //   devHook(this, extra)       開発中だけ window.__sh に中身を出す(自動テスト用)
@@ -65,18 +65,43 @@ export function scrollStageBg(l: StageBgLayers, scrollX: number): void {
   l.ground.tilePositionX = Math.round(scrollX);
 }
 
+/** 色の段(0〜255 の値を、いちばん近い0〜7の段に) */
+const levelOf = (v: number): number => Math.max(0, Math.min(7, Math.round((v * 7) / 255)));
+const LEVEL_VALUE = [0, 36, 73, 109, 146, 182, 219, 255];
+
+/** 背景のタイル(tileSprite)を、絵の通りにキャンバスへ描く */
+function drawTileSprite(ctx: CanvasRenderingContext2D, ts: Phaser.GameObjects.TileSprite): void {
+  const f = ts.frame;
+  const src = f.source.image as CanvasImageSource;
+  const fw = f.cutWidth, fh = f.cutHeight;
+  const ox = -(((Math.round(ts.tilePositionX) % fw) + fw) % fw);
+  const oy = -(((Math.round(ts.tilePositionY) % fh) + fh) % fh);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ts.x, ts.y, ts.width, ts.height);
+  ctx.clip();
+  for (let y = ts.y + oy; y < ts.y + ts.height; y += fh) {
+    for (let x = ts.x + ox; x < ts.x + ts.width; x += fw) ctx.drawImage(src, f.cutX, f.cutY, fw, fh, x, y, fw, fh);
+  }
+  ctx.restore();
+}
+
 /**
- * アクション部分を暗くする網目のテクスチャ。真ん中にスポットライトの形の穴があいている。
- * 穴のまわりは網目を粗くして、光がぼやけて見えるようにする。
+ * アクション部分を暗くする絵。真ん中にスポットライトの形の穴があいている。
+ * 下の背景(bg)の色を、光から遠いほど暗い段に置きかえて描く(半透明も網目も使わない)。
+ * 穴のまわりは3段に分けて、光の輪のふちから少しずつ暗くする。
  * @param cx 光の真ん中、@param feetY 光の輪の中心(足もと)
  */
-export function spotlightDim(scene: Phaser.Scene, cx: number, feetY: number): string {
-  const key = 'sort_spot_dim';
-  if (scene.textures.exists(key)) return key;
+export function spotlightDim(scene: Phaser.Scene, cx: number, feetY: number, bg: StageBgLayers): string {
   const { W, actionH } = layout;
+  const key = `sort_spot_dim:${bg.far.texture.key}:${bg.wall.texture.key}:${bg.ground.texture.key}:${W}x${actionH}`;
+  if (scene.textures.exists(key)) return key;
   const tex = scene.textures.createCanvas(key, W, actionH)!;
   const ctx = tex.context;
-  const img = ctx.createImageData(W, actionH);
+  ctx.imageSmoothingEnabled = false;
+  // 背景を重なりの順に描き写す
+  for (const ts of [bg.far, bg.wall, bg.ground].sort((a, b) => a.depth - b.depth)) drawTileSprite(ctx, ts);
+  const img = ctx.getImageData(0, 0, W, actionH);
   const d = img.data;
   // 光の形:上から差す円すい(上が細く、下が太い)と、足もとの楕円
   const topY = -10;
@@ -94,14 +119,14 @@ export function spotlightDim(scene: Phaser.Scene, cx: number, feetY: number): st
         const ey = (y - feetY) / 12;
         r = Math.sqrt(ex * ex + ey * ey);
       }
-      let dark: boolean;
-      if (r < 0.92) dark = false;
-      else if (r < 1.08) dark = (x % 2 === 0 && y % 2 === 0); // 4つに1つ
-      else if (r < 1.25) dark = (x + y) % 2 === 0; // 半分
-      else dark = !(x % 2 === 0 && y % 2 === 0); // 4つに3つ
-      if (!dark) continue;
       const i = (y * W + x) * 4;
-      d[i] = 0; d[i + 1] = 0; d[i + 2] = 8; d[i + 3] = 255;
+      // 光の中は穴(何も描かない)。外は、光から遠いほど色の段を下げる
+      const keep = r < 0.92 ? -1 : r < 1.08 ? 0.7 : r < 1.25 ? 0.45 : 0.25;
+      if (keep < 0) { d[i + 3] = 0; continue; }
+      for (let c = 0; c < 3; c++) d[i + c] = LEVEL_VALUE[Math.round(levelOf(d[i + c]) * keep)];
+      // 青だけは少し残して、夜の暗さにする
+      if (keep <= 0.25 && d[i + 2] === 0) d[i + 2] = LEVEL_VALUE[1];
+      d[i + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
