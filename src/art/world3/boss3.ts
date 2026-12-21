@@ -91,14 +91,14 @@ function drawLeg(P: Painter, hipJ: Pt, leg: BLeg, far: boolean): void {
   const su = limbRamp(SUIT, far);
   const cp = limbRamp(CAPE, far);
   const { thigh, shin } = legShapes(P, hipJ, leg, 4.4, 3.6, 2.8);
-  shade(P, thigh.clone().union(shin), su, { sep: 'outline', hi: 0.3, lo: 0.62 });
+  shade(P, thigh.clone().union(shin), su, { sep: 'line', hi: 0.3, lo: 0.62 });
   // ひざの線
   P.px(leg.k[0] + 2, leg.k[1], su[2]).px(leg.k[0] + 3, leg.k[1] + 1, su[2]);
   // 紫の長靴(先がとがる)
   const toe = leg.toe ?? 0;
   const top: Pt = [leg.k[0] + (leg.a[0] - leg.k[0]) * 0.55, leg.k[1] + (leg.a[1] - leg.k[1]) * 0.55];
   const boot = P.mask().capsule(top, leg.a, 4, 3).union(footShape(P, leg.a, toe, 8.5, 3.6, 3));
-  shade(P, boot, cp, { sep: 'outline', hi: 0.3, lo: 0.62 });
+  shade(P, boot, cp, { sep: 'line', hi: 0.3, lo: 0.62 });
   boot.each((x, y) => { if (!boot.has(x, y - 1) && y < leg.a[1] - 3) P.px(x, y, cp[0]); });
 }
 
@@ -129,7 +129,7 @@ function drawBoss(pose: BPose, face: BossFace, o: { scraps?: number; beam?: numb
     [sF[0] - 1, sF[1] - 4], [sB[0] + 1, sB[1] - 4], [sB[0] + 3, sB[1] + 4], [p[0] - 2, hem - 6],
     [p[0] - 7, hem], [p[0] - 12, hem - 4], [p[0] - 17, hem + 1], [sF[0] - 8, sF[1] + 10]
   ]);
-  shade(P, cape, [CAPE[0], CAPE[1], CAPE[2]], { sep: 'outline', hi: 0.18, lo: 0.5 });
+  shade(P, cape, [CAPE[0], CAPE[1], CAPE[2]], { sep: 'line', hi: 0.18, lo: 0.5 });
   // マントのひだ
   P.line([sF[0] - 4, sF[1] + 10], [p[0] - 12, hem - 5], CAPE[2]);
   // 奥の腕と脚
@@ -140,7 +140,7 @@ function drawBoss(pose: BPose, face: BossFace, o: { scraps?: number; beam?: numb
   const body = P.mask().poly([
     T(-5, -1), T(5, -1), T(11, 3), T(12, 8), T(8, 15), [p[0] + 6, p[1] - 6], [p[0] + 8, p[1] + 2], [p[0] - 8, p[1] + 2], [p[0] - 6, p[1] - 6], T(-9, 15), T(-12, 6)
   ]);
-  shade(P, body, [SUIT[0], SUIT[1], SUIT[2]], { sep: 'outline', hi: 0.3, lo: 0.64 });
+  shade(P, body, [SUIT[0], SUIT[1], SUIT[2]], { sep: 'line', hi: 0.3, lo: 0.64 });
   // 胸の紫のV字と、黄緑の宝石
   const vee = P.mask().poly([T(-4, 0), T(6, -1), T(2.5, 11), T(1, 11)]).intersect(body);
   shade(P, vee, [CAPE[0], CAPE[1], CAPE[2]], { sep: 'none', hi: 0.3, lo: 0.7 });

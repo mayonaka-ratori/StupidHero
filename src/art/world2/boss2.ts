@@ -2,7 +2,7 @@
 // 白い毛皮のコートを肩にはおり、中は紫のドレス。紫のサングラス、赤い大きな髪、赤い口紅、赤いハイヒール、金の耳飾りと腕輪。
 // 体は bossKit の道具で組み立てる(人の仕組み figure.ts は使わない)。
 import { OUTLINE, PixelGrid, md } from '../lib';
-import { Mask, Painter, type Pt } from '../world/pix';
+import { Mask, Painter, type Pt, sepLine } from '../world/pix';
 import {
   type ArmDims, type BArm, type BLeg, type BPose, type HeadArt, type Ramp4, type ScrapStyle,
   alignCenter, alignFeet, armShapes, drawNeckAndHead, drawScraps, hitDefeatRows, legShapes, limbRamp, moveUpperB, poseMaker, shade, shadeBall
@@ -129,13 +129,14 @@ function wristOf(a: BArm, d: number): Pt {
 
 function drawArm(P: Painter, s: Pt, arm: BArm, far: boolean): void {
   const { upper, fore, hand } = armShapes(P, s, arm, ARM);
-  shade(P, upper.clone().union(fore).union(hand), OUTLINE, { sep: 'outline' });
+  // 腕全体を、前に描いた物から体の中の線(毛皮のいちばん暗い色)で分ける
+  sepLine(P.g, upper.clone().union(fore).union(hand), FUR[2]);
   // 毛皮のそで
   fillFur(P, upper.clone().union(P.mask().ellipse(s[0], s[1] + 0.5, 4.6, 4.2)), far, 'none', far ? 2 : 0);
   fillFur(P, fore, far, 'dark', far ? 3 : 1);
   // 手(肌)と、金の腕輪
   const sk = limbRamp(SKIN, far);
-  shadeBall(P, hand, sk, arm.h[0] - 1, arm.h[1] - 1, 3.5, 3.5, { sep: 'outline', cut: [0.5, -0.1, -9] });
+  shadeBall(P, hand, sk, arm.h[0] - 1, arm.h[1] - 1, 3.5, 3.5, { sep: 'line', cut: [0.5, -0.1, -9] });
   const w = wristOf(arm, 2.6);
   const cuff = furMask(P.mask().ellipse(w[0], w[1], 2.7, 2.7), 0.8);
   fillFur(P, cuff, far, 'outline');
@@ -151,7 +152,7 @@ function heelShoe(P: Painter, a: Pt, toe: number, far: boolean): void {
   const c = Math.cos(toe), s = Math.sin(toe);
   const pts: Pt[] = [[-1.8, -1.8], [1.5, -1.2], [5.6, 1.5], [6.4, 3], [1.5, 2.2], [-1.8, 1.2]];
   const m = P.mask().poly(pts.map(([x, y]) => [a[0] + x * c - y * s, a[1] + x * s + y * c] as Pt));
-  shade(P, m, r, { sep: 'outline', hi: 0.3, lo: 0.65 });
+  shade(P, m, r, { sep: 'line', hi: 0.3, lo: 0.65 });
   let yb = 0;
   m.each((_x, y) => { yb = Math.max(yb, y); });
   // ヒール:かかとの下から地面まで
@@ -162,7 +163,7 @@ function heelShoe(P: Painter, a: Pt, toe: number, far: boolean): void {
 function drawLeg(P: Painter, hipJ: Pt, leg: BLeg, far: boolean): void {
   const sk = limbRamp(SKIN, far);
   const { thigh, shin } = legShapes(P, hipJ, leg, 3.9, 3.1, 1.7);
-  shade(P, thigh.clone().union(shin), sk, { sep: 'outline', hi: 0.3, lo: 0.66 });
+  shade(P, thigh.clone().union(shin), sk, { sep: 'line', hi: 0.3, lo: 0.66 });
   heelShoe(P, leg.a, leg.toe ?? 0.45, far);
 }
 
@@ -194,7 +195,7 @@ function drawBoss(pose: BPose, face: BossFace, scraps = 0): PixelGrid {
   const skirt = P.mask().capsule(hipF, [hipF[0] + (pose.lF.k[0] - hipF[0]) * 0.55, hipF[1] + (pose.lF.k[1] - hipF[1]) * 0.55], 5, 4.4)
     .union(P.mask().capsule(hipB, [hipB[0] + (pose.lB.k[0] - hipB[0]) * 0.55, hipB[1] + (pose.lB.k[1] - hipB[1]) * 0.55], 5, 4.4))
     .union(P.mask().poly([[p[0] - 9, p[1] - 2], [p[0] + 9, p[1] - 2], [p[0] + 6, p[1] + 4], [p[0] - 6, p[1] + 4]]));
-  shade(P, body.clone().union(skirt), [DRESS[0], DRESS[1], DRESS[2]], { sep: 'outline', hi: 0.3, lo: 0.64 });
+  shade(P, body.clone().union(skirt), [DRESS[0], DRESS[1], DRESS[2]], { sep: 'line', hi: 0.3, lo: 0.64 });
   // 胸元(肌)と、金の首飾り
   const neckline = P.mask().poly([T(-3, -1), T(4, -2), T(3, 5), T(1, 7), T(-1, 4)]);
   neckline.intersect(body);

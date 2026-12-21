@@ -2,7 +2,7 @@
 // はげ頭の大男。はだけた赤い革のベストから胸板と腹筋、金の鎖。両腕に水色の入れ墨、黒いズボンと長靴。
 // 体は bossKit の道具で組み立てる(人の仕組み figure.ts は使わない)。
 import { OUTLINE, PixelGrid, md } from '../lib';
-import { Mask, type Pt, Painter } from './pix';
+import { Mask, type Pt, Painter, sepLine } from './pix';
 import {
   type ArmDims, type BArm, type BPose, type HeadArt, type Ramp4, type ScrapStyle,
   alignFeet, armShapes, chevronMask, drawNeckAndHead, drawScraps, farRamp, footShape, hitDefeatRows, legShapes, moveUpperB, poseMaker, shade, shadeBall
@@ -115,8 +115,8 @@ function drawArm(P: Painter, s: Pt, arm: BArm, far: boolean): void {
   const sk = far ? farRamp(SKIN) : SKIN;
   const { upper, fore, hand } = armShapes(P, s, arm, ARM);
   const all = upper.clone().union(fore).union(hand);
-  // 腕全体を、前に描いた物からふちで分ける
-  shade(P, all, OUTLINE, { sep: 'outline' });
+  // 腕全体を、前に描いた物から体の中の線(肌のいちばん暗い色)で分ける
+  sepLine(P.g, all, sk[3] ?? sk[2]);
   // 肩の丸み(三角筋)
   const delt = P.mask().ellipse(s[0], s[1] + 0.5, 5.6, 5.2);
   shade(P, upper.clone().union(delt), sk, { sep: 'none', hi: 0.34, lo: 0.62 });
@@ -125,7 +125,7 @@ function drawArm(P: Painter, s: Pt, arm: BArm, far: boolean): void {
   armTattoo(P, arm.e, arm.h, 0.3, 0.3, 1, 3.2, far);
   // こぶし:玉のように塗り、指の境目に影の線
   const hx = arm.h[0], hy = arm.h[1];
-  shadeBall(P, hand, sk, hx - 1, hy - 1, ARM.fist + 1.5, ARM.fist + 1.5, { sep: 'outline', cut: [0.5, 0.05, -0.4] });
+  shadeBall(P, hand, sk, hx - 1, hy - 1, ARM.fist + 1.5, ARM.fist + 1.5, { sep: 'line', cut: [0.5, 0.05, -0.4] });
   const dx = arm.h[0] - arm.e[0], dy = arm.h[1] - arm.e[1], L = Math.hypot(dx, dy) || 1;
   const ux = dx / L, uy = dy / L;
   if ((arm.hand ?? 'fist') === 'fist') {
@@ -141,7 +141,7 @@ function drawLeg(P: Painter, hipJ: Pt, leg: BPose['lF'], far: boolean, extra?: M
   const { thigh, shin } = legShapes(P, hipJ, leg, THIGH, SHIN, ANKLE);
   const m = thigh.clone().union(shin);
   if (extra) m.union(extra);
-  shade(P, m, pr, { sep: 'outline', hi: 0.22, lo: 0.6, deep: 0.93 });
+  shade(P, m, pr, { sep: 'line', hi: 0.22, lo: 0.6, deep: 0.93 });
   // ひざ:明るい点と、裏のしわ
   const k: Pt = [Math.round(leg.k[0]), Math.round(leg.k[1])];
   if (m.has(k[0] - 2, k[1] - 1)) P.px(k[0] - 2, k[1] - 1, pr[0]).px(k[0] - 1, k[1] - 1, pr[0]);
@@ -151,7 +151,7 @@ function drawLeg(P: Painter, hipJ: Pt, leg: BPose['lF'], far: boolean, extra?: M
   const bootTop: Pt = [leg.k[0] + (leg.a[0] - leg.k[0]) * 0.56, leg.k[1] + (leg.a[1] - leg.k[1]) * 0.56];
   const boot = P.mask().capsule(bootTop, leg.a, SHIN + 0.4, ANKLE).union(footShape(P, leg.a, toe, 11, 4, 3.6));
   const br = far ? farRamp(BOOTS) : BOOTS;
-  shade(P, boot, br, { sep: 'outline', hi: 0.28, lo: 0.62, deep: 0.9 });
+  shade(P, boot, br, { sep: 'line', hi: 0.28, lo: 0.62, deep: 0.9 });
   // はき口の明るい線と、底
   boot.each((x, y) => { if (!boot.has(x, y - 1) && y < leg.a[1] - 3) P.px(x, y, br[0]); });
   if (Math.abs(toe) < 0.25) {
@@ -176,7 +176,7 @@ function drawTorso(P: Painter, pose: BPose): void {
   const body = P.mask().poly([
     T(-6, -2), T(6, -3), T(12, 1), T(15, 7), T(14, 15), [p[0] + 10, p[1] - 5], [p[0] - 10, p[1] - 5], T(-14, 16), T(-16, 8), T(-12, 1)
   ]);
-  shade(P, body, VEST, { sep: 'outline', hi: 0.3, lo: 0.66 });
+  shade(P, body, VEST, { sep: 'line', hi: 0.3, lo: 0.66 });
   // はだけた前:胸板と腹筋
   const open = P.mask().poly([T(-5, -1), T(8, -2), T(9, 8), T(7, 16), [p[0] + 5, p[1] - 5], [p[0] - 2, p[1] - 5], T(-3, 16), T(-5, 8)]);
   open.intersect(body);

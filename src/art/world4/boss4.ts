@@ -93,7 +93,7 @@ function drawArm(P: Painter, s: Pt, arm: BArm, far: boolean): void {
 function drawLeg(P: Painter, hipJ: Pt, leg: BLeg, far: boolean): void {
   const su = limbRamp(SUIT, far);
   const { thigh, shin } = legShapes(P, hipJ, leg, 4.4, 3.6, 2.8);
-  shade(P, thigh.clone().union(shin), su, { sep: 'outline', hi: 0.3, lo: 0.62 });
+  shade(P, thigh.clone().union(shin), su, { sep: 'line', hi: 0.3, lo: 0.62 });
   // ズボンの折り目
   P.px(leg.k[0] + 1, leg.k[1] + 2, su[2]).px(leg.k[0] + 1, leg.k[1] + 5, su[2]);
   // 黒い革靴
@@ -135,7 +135,7 @@ function drawBoss(pose: BPose, face: BossFace, o: BossOpts = {}): PixelGrid {
     [sF[0] - 1, sF[1] - 4], [sB[0] + 1, sB[1] - 4], [sB[0] + 3, sB[1] + 4], [p[0] - 2, hem - 6],
     [p[0] - 7, hem], [p[0] - 12, hem - 4], [p[0] - 18, hem + 1], [sF[0] - 9, sF[1] + 10]
   ]);
-  shade(P, cape, [CAPE[0], CAPE[1], CAPE[2]], { sep: 'outline', hi: 0.18, lo: 0.5 });
+  shade(P, cape, [CAPE[0], CAPE[1], CAPE[2]], { sep: 'line', hi: 0.18, lo: 0.5 });
   P.line([sF[0] - 4, sF[1] + 10], [p[0] - 12, hem - 5], CAPE[2]);
   P.line([sF[0] - 6, sF[1] + 14], [p[0] - 17, hem - 1], CAPE[2]);
   // 奥の腕と脚
@@ -146,7 +146,7 @@ function drawBoss(pose: BPose, face: BossFace, o: BossOpts = {}): PixelGrid {
   const body = P.mask().poly([
     T(-5, -1), T(5, -1), T(11, 3), T(12, 8), T(9, 15), [p[0] + 7, p[1] - 4], [p[0] + 8, p[1] + 4], [p[0] - 8, p[1] + 4], [p[0] - 7, p[1] - 4], T(-9, 15), T(-12, 6)
   ]);
-  shade(P, body, [SUIT[0], SUIT[1], SUIT[2]], { sep: 'outline', hi: 0.3, lo: 0.64 });
+  shade(P, body, [SUIT[0], SUIT[1], SUIT[2]], { sep: 'line', hi: 0.3, lo: 0.64 });
   // 黒いシャツのV字と、紫のネクタイ
   const vee = P.mask().poly([T(-3, 0), T(6, -1), T(3, 13), T(1.5, 13)]).intersect(body);
   shade(P, vee, DARK, { sep: 'none' });

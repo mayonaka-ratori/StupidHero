@@ -5,7 +5,7 @@
 import { OUTLINE, PixelGrid } from '../lib';
 import { type Look, type Pose, drawPerson, stretchPose } from './figure';
 import { idleFrames, walkFrames } from './poses';
-import { Mask, Painter, type Pt, bbox, rotateGrid, sepEdge, shifted } from './pix';
+import { Mask, Painter, type Pt, bbox, rotateGrid, sepEdge, sepLine, shifted } from './pix';
 
 /** 足の裏(y=91)にそろえる。centerX で体の真ん中(x=48)にもそろえる */
 export function alignFeet(g: PixelGrid, centerX = false): PixelGrid {
@@ -187,8 +187,11 @@ export const farRamp = (r: Ramp4): Ramp4 => [r[1], r[2], r[3] ?? r[2], r[3] ?? r
 export const limbRamp = (r: readonly [string, string, string], far: boolean): Ramp4 => (far ? [r[1], r[2], r[2]] : [r[0], r[1], r[2]]);
 
 interface ShadeOpts {
-  /** 前に塗った物との境目: ふち色の線、ramp の暗い色の線、線なし */
-  sep?: 'outline' | 'dark' | 'none';
+  /**
+   * 前に塗った物との境目: ふち色の線、ramp の暗い色の線、線なし、
+   * line = 体の中の線(ramp のいちばん暗い色。下の色が同じで見えなくなる所だけふち色)
+   */
+  sep?: 'outline' | 'dark' | 'none' | 'line';
   /** 光の側からの割合がこれより小さいと明るい色 */
   hi?: number;
   /** これより大きいと影 */
@@ -225,7 +228,8 @@ function lightT(m: Mask, x: number, y: number, light: Pt = [-0.55, -0.84]): numb
 export function shade(P: Painter, m: Mask, ramp: Ramp4 | string, o: ShadeOpts = {}): void {
   const rp: Ramp4 = typeof ramp === 'string' ? [ramp, ramp, ramp] : ramp;
   const sep = o.sep ?? 'outline';
-  if (sep !== 'none') sepEdge(P.g, m, sep === 'outline' ? OUTLINE : (rp[3] ?? rp[2]));
+  if (sep === 'line') sepLine(P.g, m, rp[3] ?? rp[2]);
+  else if (sep !== 'none') sepEdge(P.g, m, sep === 'outline' ? OUTLINE : (rp[3] ?? rp[2]));
   if (typeof ramp === 'string') { m.each((x, y) => { P.g.px(x, y, ramp); }); return; }
   const hi = o.hi ?? 0.3, lo = o.lo ?? 0.62, deep = o.deep ?? 0.86;
   const tone = new Map<number, number>();
@@ -244,10 +248,11 @@ export function shade(P: Painter, m: Mask, ramp: Ramp4 | string, o: ShadeOpts = 
  */
 export function shadeBall(
   P: Painter, m: Mask, ramp: Ramp4, cx: number, cy: number, rx: number, ry: number,
-  o: { sep?: 'outline' | 'dark' | 'none'; cut?: readonly [number, number, number] } = {}
+  o: { sep?: 'outline' | 'dark' | 'none' | 'line'; cut?: readonly [number, number, number] } = {}
 ): void {
   const sep = o.sep ?? 'outline';
-  if (sep !== 'none') sepEdge(P.g, m, sep === 'outline' ? OUTLINE : (ramp[3] ?? ramp[2]));
+  if (sep === 'line') sepLine(P.g, m, ramp[3] ?? ramp[2]);
+  else if (sep !== 'none') sepEdge(P.g, m, sep === 'outline' ? OUTLINE : (ramp[3] ?? ramp[2]));
   const [c0, c1, c2] = o.cut ?? [0.62, 0.2, -0.25];
   const W = P.w;
   const tone = new Map<number, number>();
@@ -364,13 +369,14 @@ export function drawTallArm(
   const su = limbRamp(sleeve, far);
   const sk = limbRamp(skin, far);
   const { upper, fore, hand, wrist } = armShapes(P, s, arm, TALL_ARM);
-  shade(P, upper.clone().union(fore).union(hand), OUTLINE, { sep: 'outline' });
+  // 腕全体を、前に描いた物から体の中の線(そでのいちばん暗い色)で分ける
+  sepLine(P.g, upper.clone().union(fore).union(hand), su[3] ?? su[2]);
   shade(P, upper, su, { sep: 'none', hi: 0.34, lo: 0.64 });
   shade(P, fore, su, { sep: 'dark', hi: 0.34, lo: 0.64 });
   const kind = arm.hand ?? 'fist';
   const dx = arm.h[0] - arm.e[0], dy = arm.h[1] - arm.e[1], L = Math.hypot(dx, dy) || 1;
   const ux = dx / L, uy = dy / L;
-  if (kind === 'fist') shadeBall(P, hand, sk, arm.h[0] - 1, arm.h[1] - 1, 3.4, 3.4, { sep: 'outline', cut: [0.5, -0.1, -9] });
+  if (kind === 'fist') shadeBall(P, hand, sk, arm.h[0] - 1, arm.h[1] - 1, 3.4, 3.4, { sep: 'line', cut: [0.5, -0.1, -9] });
   else {
     const m = P.mask().ellipse(arm.h[0] - ux, arm.h[1] - uy, 2.2, 2.2);
     const f = fingers;
@@ -378,7 +384,7 @@ export function drawTallArm(
       const len = kind === 'point' ? 5 : f.len;
       m.capsule([arm.h[0] - uy * q * f.root, arm.h[1] + ux * q * f.root], [arm.h[0] + ux * len - uy * q * f.tip, arm.h[1] + uy * len + ux * q * f.tip], 0.5);
     }
-    shade(P, m, sk, { sep: 'outline', hi: 0.4, lo: 0.7 });
+    shade(P, m, sk, { sep: 'line', hi: 0.4, lo: 0.7 });
   }
   return { wrist, ux, uy };
 }
