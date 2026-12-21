@@ -6,7 +6,7 @@
 //   cut.say('まかせて!', 'smug', { who: 'hero' });                     // ヒーローに替えて話す
 //   cut.skip();                  // 文字送りを飛ばす(カットインをタップしても飛ばせる)
 //   cut.hide(); cut.show();
-// 表情は face_operator: normal / panic / deadpan / hype、face_hero: smug / oops / smile。
+// 表情は face_operator: normal / panic / deadpan / hype、face_hero: smug / oops / smile / fired / shock。
 // 箱に入りきらない長いセリフは、ページに分けて出す(次のページへは少し待つかタップで進む)。
 
 import Phaser from 'phaser';

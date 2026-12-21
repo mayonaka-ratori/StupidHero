@@ -86,16 +86,19 @@ const charge: Pose[] = [
 const punch: Pose[] = [
   P({ lean: 4, face: 'normal', af: { a: -80, e: 135 }, ab: { a: 50, e: 80 },
     lf: { a: -22, k: 5 }, lb: { a: 22, k: 12 }, cape: capeIdle(0.5), tail: { a: -50, ph: 0.5 } }),
-  P({ lean: 10, face: 'shout', af: { a: 20, e: 100 }, ab: { a: 30, e: 90 },
-    lf: { a: -30, k: 5 }, lb: { a: 30, k: 20 }, cape: capeWind(1, -40), tail: { a: -70, ph: 1 } }),
-  P({ x: 34, lean: 7, face: 'shout', af: { a: 92, e: 0 }, ab: { a: -55, e: 110 },
-    lf: { a: -38, k: 0 }, lb: { a: 38, k: 25 }, cape: capeWind(2, -60), tail: { a: -85, ph: 2 } }),
+  // ため:体を少し後ろへ引き、打つ腕を後ろへ大きく引く
+  P({ x: 30, lean: -3, face: 'shout', af: { a: -35, e: 125 }, ab: { a: 55, e: 75 },
+    lf: { a: -30, k: 8 }, lb: { a: 30, k: 22 }, cape: capeWind(1, -30), tail: { a: -60, ph: 1 } }),
+  // 当たり:前へ大きく踏みこみ、後ろの脚を伸ばす
+  P({ x: 34, lean: 15, face: 'shout', af: { a: 92, e: 0 }, ab: { a: -65, e: 115 },
+    lf: { a: -46, k: 0 }, lb: { a: 40, k: 30 }, cape: capeWind(2, -68), tail: { a: -90, ph: 2 } }),
   P({ x: 33, lean: 8, face: 'shout', af: { a: 62, e: 36 }, ab: { a: -30, e: 120 },
     lf: { a: -32, k: 3 }, lb: { a: 32, k: 20 }, cape: capeWind(3, -45), tail: { a: -70, ph: 3 } }),
-  P({ lean: 6, face: 'shout', af: { a: -40, e: 130 }, ab: { a: -60, e: 150 },
-    lf: { a: -30, k: 3 }, lb: { a: 32, k: 18 }, cape: capeWind(4, -40), tail: { a: -60, ph: 4 } }),
-  P({ x: 34, lean: 10, face: 'shout', af: { a: -55, e: 110 }, ab: { a: 92, e: 0 },
-    lf: { a: -40, k: 0 }, lb: { a: 40, k: 28 }, cape: capeWind(5, -65), tail: { a: -90, ph: 5 } })
+  // 2発目のため
+  P({ x: 30.5, lean: -2, face: 'shout', af: { a: -40, e: 130 }, ab: { a: -70, e: 150 },
+    lf: { a: -30, k: 3 }, lb: { a: 32, k: 18 }, cape: capeWind(4, -35), tail: { a: -60, ph: 4 } }),
+  P({ x: 34, lean: 16, face: 'shout', af: { a: -60, e: 110 }, ab: { a: 92, e: 0 },
+    lf: { a: -46, k: 0 }, lb: { a: 42, k: 30 }, cape: capeWind(5, -70), tail: { a: -92, ph: 5 } })
 ];
 
 // ---------- 4 踏みつぶし ----------
@@ -116,7 +119,8 @@ const stomp: Pose[] = [
 
 // ---------- 5 必殺技 ----------
 // 両手を頭の上に上げて光をためる
-const holdHands: Partial<Pose> = { af: { a: -158, e: -32, hand: 'open' }, ab: { a: 158, e: 32, hand: 'open' } };
+// 手前の腕は頭より奥に描く(顔を腕で隠さない)
+const holdHands: Partial<Pose> = { af: { a: -158, e: -32, hand: 'open' }, ab: { a: 158, e: 32, hand: 'open' }, afBehindHead: true };
 const special: Pose[] = [
   P({ lean: 4, face: 'normal', af: { a: -40, e: 30, hand: 'open' }, ab: { a: 30, e: 20, hand: 'open' }, lf: { a: -26, k: 10 }, lb: { a: 30, k: 30 }, cape: capeIdle(0) }),
   P({ lean: -10, squash: 0.05, face: 'shout', ...holdHands, lf: { a: -30, k: 25 }, lb: { a: 34, k: 45 }, cape: capeWind(0.8, -30), tail: { a: -30, ph: 1 } }),
@@ -263,11 +267,11 @@ const flyKick: Pose[] = [
 const throwMove: Pose[] = [
   P({ lean: 28, squash: 0.06, face: 'grin', af: { a: 78, e: 14, hand: 'open' }, ab: { a: 70, e: 20, hand: 'open' },
     lf: { a: 30, k: 60 }, lb: { a: -20, k: 40 }, cape: capeWind(0.5, -30), tail: { a: -55, ph: 0.5 } }),
-  P({ lean: 6, squash: 0.1, face: 'shout', af: { a: 140, e: 20, hand: 'open' }, ab: { a: 130, e: 26, hand: 'open' },
+  P({ lean: 6, squash: 0.1, face: 'shout', afBehindHead: true, af: { a: 140, e: 20, hand: 'open' }, ab: { a: 130, e: 26, hand: 'open' },
     lf: { a: 24, k: 50 }, lb: { a: -14, k: 46 }, cape: capeWind(1.5, -25), tail: { a: -45, ph: 1.5 } }),
-  P({ lean: -12, face: 'shout', af: { a: 172, e: 6, hand: 'open' }, ab: { a: 166, e: 10, hand: 'open' },
+  P({ lean: -12, face: 'shout', afBehindHead: true, af: { a: 172, e: 6, hand: 'open' }, ab: { a: 166, e: 10, hand: 'open' },
     lf: { a: -14, k: 4 }, lb: { a: 20, k: 10 }, cape: capeIdle(2.5), tail: { a: -35, ph: 2.5 } }),
-  P({ lean: -24, face: 'shout', af: { a: -160, e: -16, hand: 'open' }, ab: { a: -166, e: -10, hand: 'open' },
+  P({ lean: -24, face: 'shout', afBehindHead: true, af: { a: -160, e: -16, hand: 'open' }, ab: { a: -166, e: -10, hand: 'open' },
     lf: { a: 18, k: 24 }, lb: { a: 26, k: 40 }, cape: capeIdle(3.5), tail: { a: -25, ph: 3.5 } }),
   P({ lean: 28, face: 'shout', af: { a: 112, e: 0, hand: 'open' }, ab: { a: 104, e: 6, hand: 'open' },
     lf: { a: 36, k: 44 }, lb: { a: -34, k: 20 }, cape: capeWind(4.5, -80), tail: { a: -90, ph: 4.5 } }),

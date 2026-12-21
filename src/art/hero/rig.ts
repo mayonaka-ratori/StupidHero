@@ -1,7 +1,8 @@
 // ヒーローの骨組み。ポーズの数字(関節の角度と位置)から1コマを描く。
 // 角度は度。0 = 真下、90 = 前(右)、180 = 真上、-90 = 後ろ(左)。
 // 絵の決まり(承認されたモック mocks/hero_art_src/idle2.py、punch2.py にそろえる。モックは消したが git の 5180bdd にある):
-// ふちは1ドットの黒っぽい色、光は左上から、色は3段(髪は4段)、はぐれた1ドットを残さない。
+// 体の外側のふちは1ドットの黒っぽい色、体の中の線(部品の重なり)はその部品のいちばん暗い色、
+// 光は左上から、色は3段(髪は4段)、はぐれた1ドットを残さない。
 // 頭、こぶし、ブーツは太めに描き、頭は手で打った絵(heads.ts)を首の点に合わせて置く。
 import { PixelGrid } from '../lib';
 import { BLUE, HAIR4, HERO_KEYS, OUT, RED, SKIN, WHITE, type Ramp } from './palette';
@@ -174,12 +175,40 @@ function touchesEdge(g: PixelGrid): boolean {
   return false;
 }
 
+/** 体の中の線に使う色:その部品の色のいちばん暗い色(白は濃いふちのまま) */
+const LINE_OF = new Map<string, string>([
+  ...SKIN.map((c) => [c, SKIN[2]] as const),
+  ...HAIR4.map((c) => [c, HAIR4[3]] as const),
+  ...BLUE.map((c) => [c, BLUE[2]] as const),
+  ...RED.map((c) => [c, RED[2]] as const)
+]);
+
+/**
+ * 部品を重ねる。部品のまわりのふちは、下に何もない所(体の外側)は濃いふち、
+ * 下に先に描いた部品がある所(体の中の線)は、その部品のいちばん暗い色にする。
+ * 下の色が線の色と同じで見えなくなるときは、濃いふちにする
+ */
 function composite(dst: PixelGrid, layer: PixelGrid): void {
-  layer.outline(OUT);
+  const lines: [number, number, string][] = [];
+  for (let y = 0; y < layer.h; y++) for (let x = 0; x < layer.w; x++) {
+    if (layer.cells[y][x]) continue;
+    let inner: string | null = null;
+    for (const [dx, dy] of N4) {
+      const n = layer.get(x + dx, y + dy);
+      if (!n) continue;
+      const l = LINE_OF.get(n) ?? OUT;
+      // いちばん暗い線を選ぶ(濃いふちがいちばん強い)
+      if (inner === null || l === OUT || (inner !== OUT && n === l)) inner = l;
+    }
+    if (inner === null) continue;
+    const under = dst.cells[y][x];
+    lines.push([x, y, !under || under === OUT || under === inner ? OUT : inner]);
+  }
   for (let y = 0; y < dst.h; y++) for (let x = 0; x < dst.w; x++) {
     const c = layer.cells[y][x];
     if (c) dst.cells[y][x] = c;
   }
+  for (const [x, y, c] of lines) dst.cells[y][x] = c;
 }
 
 // ---------- 部品 ----------
@@ -227,8 +256,11 @@ function drawArm(g: PixelGrid, sh: V, arm: Arm, back: boolean): void {
   const el = add(sh, dir(arm.a), BODY.upper);
   const fa = arm.a + arm.e;
   const wrist = add(el, dir(fa), BODY.fore);
-  rod(g, sh, el, 2.0, 1.8, ramp(blue));
-  rod(g, el, wrist, 1.8, 1.8, ramp(blue));
+  // 上腕は肩で太く、ひじで細い。前腕はひじの少し先がふくらみ、手首へ細くなる
+  rod(g, sh, el, 2.4, 1.7, ramp(blue));
+  const bulge = add(el, dir(fa), BODY.fore * 0.35);
+  rod(g, el, bulge, 1.7, 2.1, ramp(blue));
+  rod(g, bulge, wrist, 2.1, 1.6, ramp(blue));
   // 金の袖口(前腕の先の2ドット)
   const fd = dir(fa);
   rod(g, add(wrist, fd, -1.8), wrist, 2.3, 2.3, (_t, s) => gold4(s, back), false);
@@ -264,7 +296,8 @@ function drawLeg(g: PixelGrid, j: LegJ, leg: Leg, back: boolean): void {
   const above = (x: number, y: number): boolean => dot(sub({ x: x + 0.5, y: y + 0.5 }, j.ankle), ft.nrm) <= SOLE;
   const boot = (_t: number, s: number, x: number, y: number): string | null => (above(x, y) ? RED[shade3(s + bias)] : null);
   // もも
-  rod(g, j.hip, j.knee, 3.0, 2.4, ramp(blue), true, 0.12);
+  // ももは付け根で太く、ひざへ細くする
+  rod(g, j.hip, j.knee, 3.5, 2.5, ramp(blue), true, 0.12);
   // ブーツの筒(口は平ら)。足首に向かって太くなる
   const top = add(j.knee, j.sd, -0.6);
   rod(g, top, j.ankle, 3.1, 3.4, boot, false);
@@ -543,7 +576,7 @@ export function renderPose(p: Pose, size = 64): PixelGrid {
   // 首と頭。首の芯は頭の首の点まで通す(あごと首がずれないように)
   const neckEnd = { x: headX + HEAD_NECK.x, y: headY + HEAD_NECK.y };
   put((g) => {
-    rod(g, neckBase, neckEnd, 2.0, 2.0, (_t, _s, x) => (x + 0.5 < neckEnd.x - 1 ? SKIN[2] : SKIN[1]));
+    rod(g, neckBase, neckEnd, 1.7, 1.7, (_t, _s, x) => (x + 0.5 < neckEnd.x - 1 ? SKIN[2] : SKIN[1]));
   }, (g) => {
     stamp(g, HEADS[p.face], HERO_KEYS, headX, headY);
   });

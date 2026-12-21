@@ -431,44 +431,44 @@ const WAVE_INTRO: Readonly<Partial<Record<WaveNo, readonly Speech[]>>> = {
 /** 攻撃ごとの叫び(ヒーロー) */
 export const ATTACK_SHOUTS: Readonly<Record<AttackKind, readonly Speech[]>> = {
   charge: [
-    hero('smug', '光の突撃ーっ！'),
-    hero('smug', '光になって\n突っこむよ！'),
-    hero('smug', '突撃ーっ！\nどいてどいて！')
+    hero('fired', '光の突撃ーっ！'),
+    hero('fired', '光になって\n突っこむよ！'),
+    hero('fired', '突撃ーっ！\nどいてどいて！')
   ],
   punch: [
-    hero('smug', '光のパンチ！'),
-    hero('smug', '光のパンチ！\nもう一発！'),
-    hero('smug', 'くらえっ！\n光のパンチ！')
+    hero('fired', '光のパンチ！'),
+    hero('fired', '光のパンチ！\nもう一発！'),
+    hero('fired', 'くらえっ！\n光のパンチ！')
   ],
   stomp: [
-    hero('smug', '踏みつぶし！'),
-    hero('smug', '高く跳んで…\n踏みつぶし！'),
-    hero('smug', '上から失礼！\nどーん！')
+    hero('fired', '踏みつぶし！'),
+    hero('fired', '高く跳んで…\n踏みつぶし！'),
+    hero('fired', '上から失礼！\nどーん！')
   ],
   uppercut: [
-    hero('smug', 'アッパー！\nお空へどうぞ！'),
-    hero('smug', '下から失礼！\nアッパー！'),
-    hero('smug', 'くらえっ！\nアッパー！')
+    hero('fired', 'アッパー！\nお空へどうぞ！'),
+    hero('fired', '下から失礼！\nアッパー！'),
+    hero('fired', 'くらえっ！\nアッパー！')
   ],
   flykick: [
-    hero('smug', '飛び蹴りーっ！'),
-    hero('smug', '助走をつけて…\n飛び蹴り！'),
-    hero('smug', 'とうっ！\n飛び蹴り！')
+    hero('fired', '飛び蹴りーっ！'),
+    hero('fired', '助走をつけて…\n飛び蹴り！'),
+    hero('fired', 'とうっ！\n飛び蹴り！')
   ],
   throw: [
-    hero('smug', 'つかまえた！\nそーれっ！'),
-    hero('smug', '遠くまで\n投げ飛ばすよ！'),
-    hero('smug', 'おりゃーっ！\n飛んでけーっ！')
+    hero('fired', 'つかまえた！\nそーれっ！'),
+    hero('fired', '遠くまで\n投げ飛ばすよ！'),
+    hero('fired', 'おりゃーっ！\n飛んでけーっ！')
   ],
   hip: [
-    hero('smug', 'ヒップアタック！'),
-    hero('smug', 'お尻で\n失礼します！'),
-    hero('smug', '後ろ向きで\nどーん！')
+    hero('fired', 'ヒップアタック！'),
+    hero('fired', 'お尻で\n失礼します！'),
+    hero('fired', '後ろ向きで\nどーん！')
   ],
   special: [
-    hero('smug', '必殺技！\nいっけーっ！'),
-    hero('smug', '出た！\n必殺技！'),
-    hero('smug', '全部まとめて\n吹っ飛べーっ！')
+    hero('fired', '必殺技！\nいっけーっ！'),
+    hero('fired', '出た！\n必殺技！'),
+    hero('fired', '全部まとめて\n吹っ飛べーっ！')
   ]
 };
 
@@ -575,8 +575,8 @@ export const REACTIONS: Readonly<Record<ReactionKey, readonly Speech[]>> = {
   stop: [hero('smile', '了解！'), hero('smile', '了解！\n止まるよ！'), hero('smile', 'おっと、了解！')],
   stopOp: [op('normal', 'オッケー、次！'), op('normal', 'はい、次に\n行こう！'), op('normal', 'よし、先に進もう！')],
   stopBad: [op('deadpan', 'あ、ワルだったかも…'), op('deadpan', 'あれ？今の人、\nワルだったかも…')],
-  stopFailBoss: [hero('oops', 'えっ、止まれ…\nないっ！'), hero('smug', 'ボスだけは\n待てないよ！')],
-  go: [hero('smug', '行ってくる！'), hero('smug', '逃がすかーっ！'), hero('smug', '待てーっ！\n悪党ーっ！')],
+  stopFailBoss: [hero('shock', 'えっ、止まれ…\nないっ！'), hero('smug', 'ボスだけは\n待てないよ！')],
+  go: [hero('smug', '行ってくる！'), hero('fired', '逃がすかーっ！'), hero('fired', '待てーっ！\n悪党ーっ！')],
   goOp: [op('hype', '行け！'), op('hype', '追いかけて！')],
   pass: [
     hero('smile', 'こんにちは！'),
@@ -584,15 +584,15 @@ export const REACTIONS: Readonly<Record<ReactionKey, readonly Speech[]>> = {
     hero('smile', 'いい夜だね！'),
     hero('smile', '街の平和は\n任せて！')
   ],
-  mischiefHero: [hero('oops', 'あれっ！？\nいい人だと思ったのに！'), hero('oops', 'えっ、\nワルだったの！？')],
+  mischiefHero: [hero('shock', 'あれっ！？\nいい人だと思ったのに！'), hero('shock', 'えっ、\nワルだったの！？')],
   escaped: [op('deadpan', '逃げられた…'), op('deadpan', 'あーあ、\n逃げてった'), op('deadpan', '逃がしたね…')],
   bossReveal: [op('panic', '正体を現した！\nこいつがボスだ！'), op('panic', '出た！\n路地裏のボス！')],
   bossRevealHero: [hero('smug', 'やっぱりね！\n最初から分かってた！'), hero('smug', 'お見通しだよ！')],
   bossRevealOp2: [op('deadpan', '絶対うそでしょ'), op('deadpan', '今気づいたよね')],
   bossRampage: [op('panic', 'ボスだったの！？\n街が壊れてく！'), op('panic', '素通りした人が\nボスだった！')],
-  bossRampageHero: [hero('oops', 'えっ、ボス！？\n手を振っちゃった！'), hero('oops', 'いい人そう\nだったのに！')],
+  bossRampageHero: [hero('shock', 'えっ、ボス！？\n手を振っちゃった！'), hero('oops', 'いい人そう\nだったのに！')],
   bossStart: [op('hype', '行けを連打！\nぶっ飛ばせ！'), op('hype', '連打、連打！\n行けを押して！')],
-  bossStartHero: [hero('smug', 'ラッシュで\n決めるよ！'), hero('smug', 'かかってこい！')],
+  bossStartHero: [hero('fired', 'ラッシュで\n決めるよ！'), hero('fired', 'かかってこい！')],
   bossIdle: [op('panic', '手を止めないで！\n街が壊れてく！'), op('panic', '連打して！\n被害が増えてる！')],
   bossRush: [op('hype', 'いいぞ！\nもっと速く！'), op('hype', 'その調子！\n押しまくれ！')],
   bossDefeated: [hero('smug', '正義は勝つ！'), hero('smug', '見たか！\nこれがヒーロー！')],

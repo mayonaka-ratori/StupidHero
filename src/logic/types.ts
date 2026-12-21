@@ -50,7 +50,7 @@ export type Truth = 'bad' | 'civ' | 'boss';
 export type SortChoice = 'bad' | 'civ';
 
 /** ヒーローの顔(face_hero の行の名前) */
-export type HeroFace = 'smug' | 'oops' | 'smile';
+export type HeroFace = 'smug' | 'oops' | 'smile' | 'fired' | 'shock';
 /** オペレーターの顔(face_operator の行の名前) */
 export type OperatorFace = 'normal' | 'panic' | 'deadpan' | 'hype';
 

@@ -209,7 +209,7 @@ const withTells = (...defs: SheetDef[]): SheetDef[] => defs.flatMap((d) => [d, .
 
 export const SHEETS: SheetDef[] = [
   HERO,
-  face('face_hero', [['smug', 'ドヤ顔'], ['oops', 'やっちまった(汗)'], ['smile', '笑顔']]),
+  face('face_hero', [['smug', 'ドヤ顔'], ['oops', 'やっちまった(汗)'], ['smile', '笑顔'], ['fired', 'やる気(叫ぶ)'], ['shock', '青ざめ(汗)']]),
   face('face_operator', [['normal', 'ふつう'], ['panic', 'あせり(汗)'], ['deadpan', 'あきれ(ツッコミ)'], ['hype', 'ノリノリ']]),
   ...withTells(person('hoodie_civ', false), person('hoodie_bad', true)),
   ...withTells(person('suit_civ', false), person('suit_bad', true)),

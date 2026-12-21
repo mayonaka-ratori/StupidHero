@@ -65,8 +65,19 @@ const REDESIGNED_REACTIONS = new Set(['streetWatch', 'oops', 'timeUpOp']);
  * 「ワルの札」を「ワルのハンコ」)に文を直したが、公開版にはないセリフなので fixture に入っていない(ここでは比べるものがない)
  */
 const TEXT_ONLY_REACTIONS = new Set(['collateral', 'stopOp', 'stopFailBoss', 'bossRevealHero', 'stop', 'judgeRight', 'stubborn', 'ownFault']);
-/** セリフの一覧から、文を除いた形(数、だれが言うか、顔) */
-const withoutText = (list: readonly { who?: string; face?: string }[]) => list.map(({ who, face }) => ({ who, face }));
+/**
+ * 顔(face)だけを変えたセリフ(顔は比べない)。ヒーローのカットインに「やる気」と「青ざめ」を足したとき(T73)に、
+ * 行けで追いかける叫び(go)、ボス戦の始め(bossStartHero)をやる気に、見逃した人がワルやボスだったとき
+ * (mischiefHero、bossRampageHero)と待てで止まれなかったとき(stopFailBoss)を青ざめにした。技の叫び(ATTACK_SHOUTS)も全部やる気にした
+ */
+const FACE_CHANGED_REACTIONS = new Set(['go', 'bossStartHero', 'mischiefHero', 'bossRampageHero', 'stopFailBoss']);
+/** セリフの一覧から、比べない項目を除いた形 */
+const compareForm = (list: readonly { who?: string; face?: string; text?: string }[], k: string) =>
+  list.map(({ who, face, text }) => ({
+    who,
+    ...(TEXT_ONLY_REACTIONS.has(k) ? {} : { text }),
+    ...(FACE_CHANGED_REACTIONS.has(k) ? {} : { face })
+  }));
 
 /** fixture の答えから、わざと変えた項目を取りのぞく */
 type FixtureStage = (typeof alleyV1.stages)[number]['stage'];
@@ -129,14 +140,16 @@ describe('ステージ1は公開版(876e008)と同じ', () => {
     for (const no of [1, 2, 3] as WaveNo[]) expect(waveIntroFor('alley', no), `wave ${no}`).toEqual(sp.WAVE_INTRO[no as 1 | 2 | 3]);
     for (const [k, list] of Object.entries(sp.REACTIONS)) {
       if (REDESIGNED_REACTIONS.has(k)) continue;
-      if (TEXT_ONLY_REACTIONS.has(k)) {
-        expect(withoutText(reactionList(k as ReactionKey, 'alley')), `${k}(文のほか)`).toEqual(withoutText(list));
+      if (TEXT_ONLY_REACTIONS.has(k) || FACE_CHANGED_REACTIONS.has(k)) {
+        expect(compareForm(reactionList(k as ReactionKey, 'alley'), k), `${k}(変えた項目のほか)`).toEqual(compareForm(list, k));
         continue;
       }
       expect(reactionList(k as ReactionKey, 'alley'), k).toEqual(list);
     }
     // 技はあとから4つ(アッパー、飛び蹴り、投げ、ヒップアタック)足したので、公開版にある技だけを比べる
-    for (const [k, list] of Object.entries(sp.ATTACK_SHOUTS)) expect(ATTACK_SHOUTS[k as keyof typeof ATTACK_SHOUTS], k).toEqual(list);
+    // 顔は全部やる気に変えたので比べない(FACE_CHANGED_REACTIONS の説明)
+    const noFace = (l: readonly { who?: string; text?: string }[]) => l.map(({ who, text }) => ({ who, text }));
+    for (const [k, list] of Object.entries(sp.ATTACK_SHOUTS)) expect(noFace(ATTACK_SHOUTS[k as keyof typeof ATTACK_SHOUTS]), k).toEqual(noFace(list));
     for (const [k, list] of Object.entries(sp.MISCHIEF_LINES)) expect(MISCHIEF_LINES[k as keyof typeof MISCHIEF_LINES], k).toEqual(list);
     for (const [id, c] of Object.entries(sp.TITLE_COMMENTS)) expect(titleCommentFor(id as TitleId, 'alley'), id).toEqual(c);
   });
