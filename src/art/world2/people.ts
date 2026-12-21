@@ -267,7 +267,7 @@ export function whistleRow(base: Pose): P2[] {
 // ---------------------------------------------------------------------
 const G_SHIRT: Ramp = [md(5, 6, 7), md(4, 5, 6), md(2, 3, 5)];
 const NAVY: Ramp = [md(2, 2, 4), md(1, 1, 3), md(1, 1, 2)];
-const GUARD_BUILD: Build = { sh: 8, wa: 6.5, arm: 2.4, thigh: 3.1, shin: 2.5, hem: 0, chest: 1.5 };
+const GUARD_BUILD: Build = { sh: 8, wa: 6.5, arm: 2.4, thigh: 3.1, shin: 2.5, hem: 0, chest: 1.5, tall: 1.04 };
 /** 帽子の下からのぞく後ろ髪だけ */
 const HAIR_UNDER_CAP: HairStyle = {
   top: 2, ear: true,
@@ -370,7 +370,7 @@ function guardSheets(item: GuardItem = 'armband'): { civ: PixelGrid[][]; bad: Pi
 // ---------------------------------------------------------------------
 const OVERALL: Ramp = [md(5, 5, 3), md(4, 4, 2), md(3, 2, 1)];
 const BOOTS: Ramp = [SKIN[2], HAIR[1], OUTLINE];
-const MECH_BUILD: Build = { sh: 8.5, wa: 6.5, arm: 2.5, thigh: 3.2, shin: 2.6, hem: 1, chest: 1 };
+const MECH_BUILD: Build = { sh: 8.5, wa: 6.5, arm: 2.5, thigh: 3.2, shin: 2.6, hem: 1, chest: 1, tall: 0.98 };
 
 function mechLook(extra: Partial<Look> = {}, item: MechItem = 'neck'): Look {
   const look: Look = {
@@ -447,7 +447,7 @@ function mechSheets(item: MechItem = 'neck'): { civ: PixelGrid[][]; bad: PixelGr
 const SILVER: Ramp = [WHITE[0], md(5, 5, 6), md(3, 3, 5)];
 const BLACK: Ramp = [md(2, 2, 3), md(1, 1, 2), md(1, 1, 2)];
 const KICKS: Ramp = [md(6, 1, 1), md(6, 1, 1), md(6, 1, 1)];
-const CLUB_BUILD: Build = { sh: 8, wa: 5.5, arm: 2.3, thigh: 2.8, shin: 2.3, hem: -1, chest: 1 };
+const CLUB_BUILD: Build = { sh: 8, wa: 5.5, arm: 2.3, thigh: 2.8, shin: 2.3, hem: -1, chest: 1, tall: 1.02 };
 /** 逆立てた髪。ヘアバンドは headExtra で上に重ねる */
 export const HAIR_SPIKE: HairStyle = {
   top: 4, ear: true,
@@ -573,7 +573,7 @@ function clubSheets(item: ClubItem = 'headband'): { civ: PixelGrid[][]; bad: Pix
 const BLAZER: Ramp = [md(4, 4, 5), md(3, 3, 4), md(2, 2, 3)];
 const SKIRT: Ramp = [BLAZER[1], BLAZER[2], BLAZER[2]];
 const PUMPS: Ramp = [HAIR[1], OUTLINE, OUTLINE];
-const OL_BUILD: Build = { sh: 6.5, wa: 5, arm: 2, thigh: 2.4, shin: 1.9, hem: 0, chest: 1.5 };
+const OL_BUILD: Build = { sh: 6.5, wa: 5, arm: 2, thigh: 2.4, shin: 1.9, hem: 0, chest: 1.5, tall: 0.98 };
 const HAIR_BOB: HairStyle = {
   top: 1, ear: false,
   rows: [

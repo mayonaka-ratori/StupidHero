@@ -216,7 +216,7 @@ function mascotSheets(): Pair {
 const APRON: Ramp = [md(3, 4, 6), md(2, 3, 5), md(1, 2, 3)];
 const SHIRT: Ramp = [WHITE[0], WHITE[0], WHITE[2]];
 const TAG_BAND = md(7, 4, 1);
-const CLERK_BUILD: Build = { sh: 7.5, wa: 6, arm: 2.2, thigh: 2.9, shin: 2.4, hem: 1, chest: 1 };
+const CLERK_BUILD: Build = { sh: 7.5, wa: 6, arm: 2.2, thigh: 2.9, shin: 2.4, hem: 1, chest: 1, tall: 1.03 };
 /** 寝ぐせの立った短い髪 */
 const HAIR_BED: HairStyle = {
   top: 2, ear: true,
@@ -336,7 +336,7 @@ function clerkSheets(): Pair {
 const JACKET: Ramp = [md(7, 3, 2), md(6, 1, 1), md(4, 0, 1)];
 const TRACK: Ramp = [md(2, 2, 3), md(1, 1, 2), md(1, 1, 2)];
 const KICKS: Ramp = [WHITE[0], WHITE[0], WHITE[2]];
-const DANCER_BUILD: Build = { sh: 7.5, wa: 5.5, arm: 2.2, thigh: 2.8, shin: 2.3, hem: 0, chest: 1 };
+const DANCER_BUILD: Build = { sh: 7.5, wa: 5.5, arm: 2.2, thigh: 2.8, shin: 2.3, hem: 0, chest: 1, tall: 0.98 };
 
 /** 後ろ向きにかぶった帽子(つばが後ろ) */
 function backwardsCap(g: PixelGrid): void {
@@ -479,7 +479,7 @@ function dancerSheets(): Pair {
 const CARDI: Ramp = [md(6, 5, 2), md(5, 4, 1), md(3, 2, 1)];
 const SLACKS: Ramp = [md(4, 4, 4), md(3, 3, 4), md(2, 2, 3)];
 const LEATHER: Ramp = [SKIN[2], HAIR[1], OUTLINE];
-const UNCLE_BUILD: Build = { sh: 8, wa: 7.5, arm: 2.4, thigh: 3.1, shin: 2.5, hem: 1, chest: 3 };
+const UNCLE_BUILD: Build = { sh: 8, wa: 7.5, arm: 2.4, thigh: 3.1, shin: 2.5, hem: 1, chest: 3, tall: 0.97 };
 /** 頭のてっぺんがうすい髪(横と後ろだけ) */
 const HAIR_THIN: HairStyle = {
   top: 0, ear: true,

@@ -193,7 +193,7 @@ function hoodieBad(item: ItemFn): PixelGrid[][] {
 const SUIT: Ramp = [md(3, 3, 5), md(2, 2, 4), md(1, 1, 3)];
 const TIE = md(1, 4, 4);
 const LEATHER: Ramp = [SKIN[2], HAIR[1], OUTLINE];
-const SUIT_BUILD: Build = { sh: 8, wa: 6, arm: 2.3, thigh: 3, shin: 2.5, hem: 2, chest: 1 };
+const SUIT_BUILD: Build = { sh: 8, wa: 6, arm: 2.3, thigh: 3, shin: 2.5, hem: 2, chest: 1, tall: 1.03 };
 /** ピンクのがま口 */
 const PURSE_PINK: Ramp = [md(7, 5, 6), BAG_RED[0], BAG_RED[1]];
 
@@ -418,7 +418,7 @@ const TOTE: Ramp = [md(3, 5, 3), md(2, 4, 2), md(1, 1, 2)];
 const LEEK: Ramp = [md(3, 6, 3), TOTE[0], TOTE[1]];
 /** フランスパン。いちばん暗い色は髪の暗い色と同じにする(ボスの化けた姿の絵も1枚15色に入れるため) */
 const BREAD: Ramp = [md(7, 6, 3), md(6, 4, 1), HAIR[1]];
-const SHOPPER_BUILD: Build = { sh: 6.5, wa: 5, arm: 2, thigh: 2.6, shin: 2, hem: 1, chest: 1.5 };
+const SHOPPER_BUILD: Build = { sh: 6.5, wa: 5, arm: 2, thigh: 2.6, shin: 2, hem: 1, chest: 1.5, tall: 0.97 };
 
 function shopperLook(extra: Partial<Look> = {}): Look {
   return {
@@ -571,7 +571,7 @@ function shopperBad(kind: ToteKind): PixelGrid[][] {
 export const MOHAWK: Ramp = [md(7, 3, 6), md(6, 1, 5), md(3, 0, 3)];
 const VEST: Ramp = [md(3, 2, 4), md(2, 1, 3), md(1, 1, 2)];
 const RIPPED: Ramp = [md(3, 4, 5), md(2, 3, 4), md(1, 2, 3)];
-const MOHAWK_BUILD: Build = { sh: 9, wa: 6.5, arm: 2.8, thigh: 3.3, shin: 2.7, hem: -1, chest: 2 };
+const MOHAWK_BUILD: Build = { sh: 9, wa: 6.5, arm: 2.8, thigh: 3.3, shin: 2.7, hem: -1, chest: 2, tall: 1.03 };
 
 function knife(P: Painter, h: Pt, ang: number): void {
   const c = Math.cos(ang), s = Math.sin(ang);

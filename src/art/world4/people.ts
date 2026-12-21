@@ -101,7 +101,7 @@ function floristLook(): Look {
   return {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_BUN,
     top: CREAM, sleeve: 'rolled', bottom: [APRON_G[2], OUTLINE, OUTLINE], legs: 'pants', shoes: SHOE, sole: OUTLINE,
-    build: LADY,
+    build: { ...LADY, tall: 0.97 },
     torso(Pn, pose, top) {
       const n = pose.neck, l = lean(pose);
       const apron = Pn.mask();
@@ -226,7 +226,7 @@ function newbieLook(): Look {
   return {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_SHORT,
     top: NAVY, sleeve: 'long', bottom: NAVY, legs: 'pants', shoes: SHOE, sole: OUTLINE,
-    build: SLIM, cuff: WHITE[0],
+    build: { ...SLIM, tall: 1.04 }, cuff: WHITE[0],
     torso(Pn, pose) {
       const n = pose.neck, l = lean(pose);
       const X = (dx: number, dy: number) => Math.round(n[0] + dx + l * dy);
@@ -279,7 +279,7 @@ function janitorLook(): Look {
   return {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_SHORT,
     top: JANI, sleeve: 'long', bottom: JANI, legs: 'pants', shoes: [JANI[2], OUTLINE, OUTLINE], sole: OUTLINE,
-    build: WIDE,
+    build: { ...WIDE, tall: 0.97 },
     headExtra(g) { capOn(g, JANI); },
     torso(Pn, pose) {
       const n = pose.neck, l = lean(pose);
@@ -327,7 +327,7 @@ function chefLook(): Look {
   return {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_SHORT,
     top: CHEF, sleeve: 'long', bottom: PANTS, legs: 'pants', shoes: SHOE, sole: OUTLINE,
-    build: WIDE, cuff: CHEF[2],
+    build: { ...WIDE, tall: 1.02 }, cuff: CHEF[2],
     torso(Pn, pose) {
       const n = pose.neck, l = lean(pose);
       // 首のスカーフと、2列のボタン
@@ -390,7 +390,7 @@ function waiterLook(goldTie = false): Look {
   return {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_SLICK,
     top: SHIRT, sleeve: 'long', bottom: BLACK, legs: 'pants', shoes: SHOE, sole: OUTLINE,
-    build: SLIM,
+    build: { ...SLIM, tall: 1.06 },
     torso(Pn, pose, top) {
       const n = pose.neck, l = lean(pose);
       const vest = Pn.mask();
@@ -448,7 +448,7 @@ function ladyLook(goldFeather = false): Look {
   return {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_BUN,
     top: WINE, sleeve: 'none', bottom: WINE, legs: 'longskirt', shoes: [GOLD[1], GOLD[2], GOLD[2]], sole: GOLD[2],
-    build: LADY,
+    build: { ...LADY, tall: 1.02 },
     headExtra(g, pose) {
       // 髪飾りの羽(頭の後ろ上に2本)。さわると先が下へ曲がる
       if (P(pose).bend) g.px(0, 2, F[0]).px(0, 3, F[0]).px(1, 2, F[1]).px(2, 1, F[1]).px(1, 3, F[1]).px(3, 2, F[2]).px(2, 3, F[2]);

@@ -116,8 +116,11 @@ export class Mask {
 }
 
 interface FillOpts {
-  /** 前に塗った物との境目: ふち色の線、ramp の暗い色の線、線なし */
-  sep?: 'outline' | 'dark' | 'none';
+  /**
+   * 前に塗った物との境目: ふち色の線、ramp の暗い色の線、線なし、
+   * line = ramp の暗い色の線(下の色が同じで見えなくなる所だけふち色。人の体の中の線に使う)
+   */
+  sep?: 'outline' | 'dark' | 'none' | 'line';
   /** 明るくする割合(左上から)。0で明るい色を使わない */
   hi?: number;
   /** 暗くする割合(右下から) */
@@ -183,6 +186,24 @@ export function sepEdge(g: PixelGrid, m: Mask, c: string): void {
 }
 
 /**
+ * 体の中の線。形 m のすぐ外の、前に塗ってあるドットを色 c で塗る。
+ * 下の色が c と同じ(線が見えない)か、もうふち色のとき、body を渡して下の色が body にない(小物など)ときは、ふち色にする。
+ * 小物のふちは濃いままにする(手がかりの形を見やすく、服の色ちがいで小物が塗り替わらないように)
+ */
+export function sepLine(g: PixelGrid, m: Mask, c: string, body?: ReadonlySet<string>): void {
+  const edge: [number, number, string][] = [];
+  m.each((x, y) => {
+    for (const [dx, dy] of NB4) {
+      const nx = x + dx, ny = y + dy;
+      if (m.has(nx, ny)) continue;
+      const under = g.get(nx, ny);
+      if (under) edge.push([nx, ny, under === c || under === OUTLINE || (body && !body.has(under)) ? OUTLINE : c]);
+    }
+  });
+  for (const [x, y, col] of edge) g.px(x, y, col);
+}
+
+/**
  * 塗った物の上に、ふちで囲んだ小さな絵を置く。rows の文字は map で色にする('.' と map にない文字は塗らない)。
  * 形のまわりには、前に塗った物との境目にふちの線を入れる
  */
@@ -196,6 +217,8 @@ export function sprite(P: Painter, x: number, y: number, rows: string[], map: Re
 /** 塗った順に重ねていく絵。 */
 export class Painter {
   readonly g: PixelGrid;
+  /** 体の色(肌、髪、服、靴)。sep: 'line' の線は、下がこの色のときだけ暗い色にする(省くとどの色の上でも) */
+  body?: ReadonlySet<string>;
   constructor(w: number, h: number) {
     this.g = new PixelGrid(w, h);
   }
@@ -207,7 +230,8 @@ export class Painter {
   fill(m: Mask, ramp: Ramp | string, o: FillOpts = {}): this {
     const sep = o.sep ?? 'outline';
     const rp: Ramp = typeof ramp === 'string' ? [ramp, ramp, ramp] : ramp;
-    if (sep !== 'none') sepEdge(this.g, m, sep === 'outline' ? OUTLINE : rp[2]);
+    if (sep === 'line') sepLine(this.g, m, rp[2], this.body);
+    else if (sep !== 'none') sepEdge(this.g, m, sep === 'outline' ? OUTLINE : rp[2]);
     const hi = o.hi ?? 0.3, lo = o.lo ?? 0.66;
     if (o.flat || typeof ramp === 'string') {
       m.each((x, y) => this.g.px(x, y, rp[1]));

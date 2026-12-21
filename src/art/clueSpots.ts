@@ -31,8 +31,8 @@ const r = (x: number, y: number): ClueRect => ({ x, y, w: CLUE_W, h: CLUE_H });
 
 /** 見た目ごとの四角 */
 const HOODIE = r(18, 26);
-const SUIT = r(24, 21);
-const SHOPPER = r(30, 27);
+const SUIT = r(24, 20);
+const SHOPPER = r(30, 28);
 const GRANNY = r(20, 22);
 const MOHAWK = r(35, 22);
 const GUARD = r(26, 15);

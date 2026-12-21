@@ -1,7 +1,7 @@
 // 人の形を、関節の位置(Pose)と見た目(Look)から描く仕組み。
 // 64×64 のコマの中の座標で描く。右向き。足の裏は y=59(コマの下から4ドット上の線の上)。
 import { OUTLINE, PixelGrid } from '../lib';
-import { Mask, Painter, type Pt, type Ramp, add, mix } from './pix';
+import { Mask, Painter, type Pt, type Ramp, add, mix, sepLine } from './pix';
 import { WHITE } from './palette';
 
 export interface Arm {
@@ -56,6 +56,8 @@ export interface Build {
   chest: number;
   /** 肩、腰、手、靴、首の大きさの倍率(ボス用。ふつうは1) */
   scale?: number;
+  /** 身長の倍率(足の裏から上を伸ばす。頭の大きさは変えない。省くと1)。見た目ごとに背の高さを変える */
+  tall?: number;
 }
 
 export interface Look {
@@ -318,7 +320,7 @@ function drawShoe(P: Painter, look: Look, leg: Leg, far: boolean): void {
   const ang = leg.toe ?? 0;
   const m = P.mask().poly(shoePoly(leg.a, ang, k));
   const r = far ? dark(look.shoes) : look.shoes;
-  P.fill(m, r, { sep: 'outline', hi: 0.3, lo: 0.72, clean: true });
+  P.fill(m, r, { sep: 'line', hi: 0.3, lo: 0.72, clean: true });
   const c = Math.cos(ang), s = Math.sin(ang);
   const at = (x: number, y: number): Pt => [Math.round(leg.a[0] + k * (x * c - y * s)), Math.round(leg.a[1] + k * (x * s + y * c))];
   // 底(いちばん下の段)。底の色がなければ影の色
@@ -401,10 +403,9 @@ function drawArm(P: Painter, look: Look, s: Pt, arm: Arm, far: boolean, first: b
   const { sleeve, skin, wrist } = armMasks(P, look, s, arm);
   const top = far ? dark(look.top) : look.top;
   const sk = far ? dark(look.skin) : look.skin;
-  const sep = first ? 'none' : 'outline';
-  // 腕の全体を1つの形として境目を付け、袖と肌を塗り分ける
+  // 腕の全体を1つの形として境目を付け、袖と肌を塗り分ける。境目は体の中の線(袖か肌のいちばん暗い色)
   const all = sleeve.clone().union(skin);
-  if (sep === 'outline') P.fill(all, OUTLINE, { sep: 'outline', flat: true });
+  if (!first) sepLine(P.g, all, sleeve.empty() ? sk[2] : top[2], P.body);
   if (!sleeve.empty()) {
     P.fill(sleeve, top, { sep: 'none', clean: true });
     if (look.sleeve === 'long' && !far) bendFold(P, sleeve, s, arm.e, arm.h, top);
@@ -452,31 +453,35 @@ function drawSweat(P: Painter, pose: Pose, c: string): void {
 }
 
 /** 人を1コマ描く */
-export function drawPerson(look0: Look, pose: Pose, w = 64, h = 64): PixelGrid {
+export function drawPerson(look0: Look, pose0: Pose, w = 64, h = 64): PixelGrid {
   const P = new Painter(w, h);
   const look: Look = { ...look0, build: thicken(look0.build) };
+  const tall = look0.build.tall ?? 1;
+  // 伸ばした点は整数にそろえる(見た目ごとの小物の絵は、関節の点を整数として使うものがある)
+  const pose = tall === 1 ? pose0 : roundPose(stretchPose(pose0, tall, 1));
   const b = look.build;
   const k = b.scale ?? 1;
   const { sB, sF } = shoulders(pose, k);
   const { hB, hF } = hips(pose, k);
+  P.body = new Set([...look.skin, ...look.hair, ...look.top, ...look.bottom, ...look.shoes, ...(look.sole ? [look.sole] : [])]);
   look.behind?.(P, pose);
   // 奥の腕
   drawArm(P, look, sB, pose.aB, true, true);
   look.farHand?.(P, pose);
   // 奥の脚
   if (look.legs === 'pants') {
-    P.fill(legMask(P, b, hB, pose.lB), dark(look.bottom), { sep: 'outline', clean: true });
+    P.fill(legMask(P, b, hB, pose.lB), dark(look.bottom), { sep: 'line', clean: true });
   } else {
-    P.fill(P.mask().capsule(pose.lB.k, add(pose.lB.a, 0, -1), 1.9, 1.6), dark(look.skin), { sep: 'outline', clean: true });
+    P.fill(P.mask().capsule(pose.lB.k, add(pose.lB.a, 0, -1), 1.9, 1.6), dark(look.skin), { sep: 'line', clean: true });
   }
   drawShoe(P, look, pose.lB, true);
   // 手前の脚と腰
   if (look.legs === 'pants') {
     const m = legMask(P, b, hF, pose.lF).union(pelvisMask(P, b, pose));
-    P.fill(m, look.bottom, { sep: 'outline', clean: true });
+    P.fill(m, look.bottom, { sep: 'line', clean: true });
     bendFold(P, m, hF, pose.lF.k, pose.lF.a, look.bottom);
   } else {
-    P.fill(P.mask().capsule(pose.lF.k, add(pose.lF.a, 0, -1), 1.9, 1.6), look.skin, { sep: 'outline', clean: true });
+    P.fill(P.mask().capsule(pose.lF.k, add(pose.lF.a, 0, -1), 1.9, 1.6), look.skin, { sep: 'line', clean: true });
   }
   drawShoe(P, look, pose.lF, false);
   if (look.legs === 'longskirt') {
@@ -485,20 +490,20 @@ export function drawPerson(look0: Look, pose: Pose, w = 64, h = 64): PixelGrid {
     const xs = [pose.lF.k[0], pose.lB.k[0], pose.lF.a[0], pose.lB.a[0]];
     const x0 = Math.min(...xs) - 3.5, x1 = Math.max(...xs) + 3.5;
     const m = P.mask().poly([[p[0] - b.wa, p[1] - 5], [p[0] + b.wa, p[1] - 5], [p[0] + b.wa + 1, p[1]], [x1, ay], [x0, ay], [p[0] - b.wa - 1, p[1]]]);
-    P.fill(m, look.bottom, { sep: 'outline', hi: 0.25, lo: 0.6, clean: true });
+    P.fill(m, look.bottom, { sep: 'line', hi: 0.25, lo: 0.6, clean: true });
     // ひだ
     const fx = Math.round((x0 + x1) / 2);
     for (let y = Math.round(p[1] + 2); y < ay - 1; y++) if (m.has(fx, y)) P.px(fx, y, look.bottom[2]);
   }
   // 胴
   const top = torsoMask(P, b, pose);
-  P.fill(top, look.top, { sep: 'outline', hi: 0.32, lo: 0.64, clean: true });
+  P.fill(top, look.top, { sep: 'line', hi: 0.32, lo: 0.64, clean: true });
   look.torso?.(P, pose, top);
   look.mid?.(P, pose);
   // 首と頭
   const neckLen = look.neckLen ?? 0;
   const nk = P.mask().capsule(add(pose.head, 0, -1 - neckLen), add(pose.neck, 0, 1), 1.6 * k);
-  P.fill(nk, [look.skin[1], look.skin[2], look.skin[2]], { sep: 'outline', flat: true });
+  P.fill(nk, [look.skin[1], look.skin[2], look.skin[2]], { sep: 'line', flat: true });
   // あごの下の影(首の上の段)
   nk.each((x, y) => { if (y === Math.round(pose.head[1] - neckLen) + 1 || (y === Math.round(pose.head[1] - neckLen) + 2 && x > pose.head[0])) P.px(x, y, look.skin[2]); });
   const hd = look.customHead ? look.customHead(pose) : drawHead(look, pose);
@@ -514,6 +519,15 @@ export function drawPerson(look0: Look, pose: Pose, w = 64, h = 64): PixelGrid {
 }
 
 // ---------- ポーズを作る道具 ----------
+
+/** 関節の点を整数にそろえる */
+function roundPose(p: Pose): Pose {
+  const r = (pt: Pt): void => { pt[0] = Math.round(pt[0]); pt[1] = Math.round(pt[1]); };
+  r(p.head); r(p.neck); r(p.hip);
+  for (const a of [p.aB, p.aF]) { r(a.e); r(a.h); }
+  for (const l of [p.lB, p.lF]) { r(l.k); r(l.a); }
+  return p;
+}
 
 export const clonePose = (p: Pose): Pose => JSON.parse(JSON.stringify(p)) as Pose;
 
