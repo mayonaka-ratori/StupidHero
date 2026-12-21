@@ -17,7 +17,7 @@
 
 終わるとき:
 
-1. 「やること」の状態を直す(終わったら`done`)。`done`の行が、やることと質問のどちらかで3行より多くなったら、古いものから`docs/BOARD_ARCHIVE.md`の同じ表の下へ、IDを変えずに移す
+1. 「やること」の状態を直す(終わったら`done`)。`done`の行が、やることと質問のどちらかで3行より多くなったら、古いものから`docs/BOARD_ARCHIVE.md`の同じ表の下へ、IDを変えずに、題を1文に縮めて移す
 2. `npm run dashboard`でダッシュボードを作り直す。テストか型の確認が落ちると終了コード1になるので、直してから次へ進む
 3. 書き出した`dashboard/index.html`を、次のArtifactに公開し直す(新しいArtifactは作らない)
    https://claude.ai/artifact/QoqCezjV6V5XfcT1veYkjH
@@ -35,7 +35,7 @@
 | `docs/STAGE3_TEXT.md`、`docs/STAGE4_TEXT.md` | ステージ3と4の文(セリフ、プロフィールなど) |
 | `docs/FREEPLAY.md` | フリープレイの決まり |
 | `docs/ART_SPEC.md` | 絵の決まり(大きさ、色、並べ方) |
-| `docs/BOARD_ARCHIVE.md`、`docs/ARCHIVE_NOTES.md` | 昔の決まりや、なぜそう作ったかを調べるときだけ。終わったやることと質問、作り終えたときのメモ |
+| `docs/BOARD_ARCHIVE.md` | 終わったやることと質問を調べるときだけ。詳しい経緯はgitの履歴で見る |
 
 ## 文の書き方
 

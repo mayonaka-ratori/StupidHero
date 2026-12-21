@@ -73,12 +73,11 @@ npm run dev        # 開発用のサーバーを起動する。表示されたUR
 | [docs/STAGE3.md](docs/STAGE3.md)、[docs/STAGE3_TEXT.md](docs/STAGE3_TEXT.md) | ステージ3で足したことと変えたこと、ステージ3のセリフ |
 | [docs/STAGE4.md](docs/STAGE4.md)、[docs/STAGE4_TEXT.md](docs/STAGE4_TEXT.md) | ステージ4(高層ビル)の仕様とセリフ |
 | [docs/FREEPLAY.md](docs/FREEPLAY.md) | フリープレイの仕様 |
-| [docs/ART_SPEC.md](docs/ART_SPEC.md) | 絵の決まり(大きさ、色、並べ方)と、ChatGPTで絵を作る手順 |
+| [docs/ART_SPEC.md](docs/ART_SPEC.md) | 絵の決まり(大きさ、色、並べ方) |
 | [CLAUDE.md](CLAUDE.md) | AIが作業の始めと終わりにすること(やることの表を直す、ダッシュボードを公開し直す)と、どのドキュメントをいつ読むか |
 | [docs/BOARD.md](docs/BOARD.md) | やることの表と、人に決めてほしい質問(開発のダッシュボードはここを読む)。終わったものは[docs/BOARD_ARCHIVE.md](docs/BOARD_ARCHIVE.md)へ移す |
 | [docs/DEVELOP.md](docs/DEVELOP.md) | 開発の手引き(フォルダの中身、場面の流れ、テスト、文章の決まり、煙と光の粒の足し方、公開のしかた) |
 | [docs/DEV_TOOLS.md](docs/DEV_TOOLS.md) | 動かして確認する手引き(途中の場面から始めるURL、開発用のページ、確認用のスクリプト) |
-| [docs/ARCHIVE_NOTES.md](docs/ARCHIVE_NOTES.md) | 作り終えて、ふだんは読まなくてよくなったメモ |
 
 ## 使っている技術
 
