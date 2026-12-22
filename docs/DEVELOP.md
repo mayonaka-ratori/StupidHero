@@ -20,6 +20,7 @@
 | `src/art/` | 絵。いまは全部コードで描いている。`hero/`がヒーローと顔とエフェクト、`world/`がステージ1、`world2/`がステージ2、`world3/`がステージ3、`world4/`がステージ4、`free/`がフリープレイ。物を描く共通の部品は`world/propKit.ts`、背景を描く共通の部品は`world/wrap.ts`、人の体は`world/figure.ts`、ボスの体は`world/bossKit.ts`。シートの表は`sheets.ts`、「持ち物」の窓の四角は`clueSpots.ts`(高層ビルの照明と机と小物の場所と、もれの見せ方は`towerSpots.ts`)、人の絵の塗り替え(服の色ちがいとステージ2の小物の色)は`recolor.ts`、服の色ちがいの表は`variants.ts` |
 | `src/audio/` | 曲と効果音。Web Audioでその場で作る |
 | `src/dev/`、`dev/` | 開発用のページ(絵、音、UI、文字の一覧)。公開するゲームには入らない |
+| `src/empty.css` | 空のファイル。`npm run build:page`でフォントを入れないときに、フォントの代わりに読む(`vite.config.ts`) |
 | `tools/` | ブラウザでゲームを動かして確認するスクリプト(使い方は`docs/DEV_TOOLS.md`) |
 | `public/` | そのまま公開するファイル。共有用の画像`og.png`と、差し替える絵の置き場`art/` |
 | `.github/workflows/` | pushのたびに動くテスト(`test.yml`)と、公開(`pages.yml`) |
