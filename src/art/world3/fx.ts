@@ -6,7 +6,6 @@ import { hash } from '../world/wrap';
 
 const W = md(7, 7, 7);
 
-
 /**
  * UFOの吸い上げる光 32×64。上がせまく下が広い光の柱。ふちの線と、上へ流れる輪で描き、
  * 中はほとんど空けておく(中の買い物客が見えるように)。上の端をUFOの口に合わせて置く
@@ -15,19 +14,28 @@ function ufoBeam(w: number, h: number, n: number): PixelGrid[] {
   return gridFrames(w, h, n, (g, i) => {
     const half = (y: number) => 6 + (y / (h - 1)) * 9;
     const cx = w / 2;
+    // 上へ流れる丸い輪(手前の半分だけの弧)。16ドットおきに、1コマで4ドットずつ上がって4コマで元に戻る
+    for (let r = 0; r < 5; r++) {
+      const y0 = r * 16 + 12 - i * 4, hw = half(Math.max(0, Math.min(h - 1, y0)));
+      for (let x = Math.ceil(cx - hw) + 1; x < cx + hw - 1; x++) {
+        const u = (x + 0.5 - cx) / hw, y = Math.round(y0 + Math.sqrt(1 - u * u) * (1 + hw * 0.22));
+        if (y < 0 || y >= h) continue;
+        g.px(x, y, Math.abs(u) < 0.45 ? W : Math.abs(u) < 0.8 ? GLITCH[0] : GLITCH[1]);
+        if (Math.abs(u) > 0.62) g.px(x, y - 1, GLITCH[1]);
+      }
+    }
+    // ふち(外が濃く、内が明るい2本の線)。ところどころ途切れて上へ流れる
     for (let y = 0; y < h; y++) {
       const hw = half(y);
       const x0 = Math.round(cx - hw), x1 = Math.round(cx + hw) - 1;
-      // ふち(2本の線)
       g.px(x0, y, GLITCH[1]).px(x1, y, GLITCH[1]);
-      g.px(x0 + 1, y, (y + i * 2) % 4 < 2 ? GLITCH[0] : GLITCH[2]).px(x1 - 1, y, (y + i * 2) % 4 < 2 ? GLITCH[0] : GLITCH[2]);
-      // 上へ流れる輪(8ドットおき)
-      if ((y + i * 2) % 8 === 0) for (let x = x0 + 2; x <= x1 - 2; x++) g.px(x, y, (x + y) % 2 ? GLITCH[0] : W);
-      // 中の粒
-      if (hash(0, Math.floor((y + i * 4) / 2), 5) > 0.55) {
-        const x = Math.round(cx - hw + 3 + hash(1, Math.floor((y + i * 4) / 2), 6) * (hw * 2 - 6));
-        g.px(x, y, W);
-      }
+      const k = (y + i * 4) % 16;
+      if (k < 11) { const c = k > 2 && k < 8 ? GLITCH[0] : GLITCH[2]; g.px(x0 + 1, y, c).px(x1 - 1, y, c); }
+    }
+    // 吸い上げられる光の粒(縦に長い)
+    for (const [dx, dy] of [[-3, 6], [4, 14], [-6, 27], [2, 35], [7, 44], [-8, 52]] as const) {
+      const y = (dy - i * 4 + 64) % 64;
+      if (Math.abs(dx) < half(y) - 3) g.rect(cx + dx, y, 1, 3, GLITCH[0]).px(cx + dx, y, W);
     }
   });
 }

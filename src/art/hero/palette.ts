@@ -9,7 +9,7 @@ export const OUT = OUTLINE;
 export const SKIN: Ramp = [md(7, 6, 5), md(7, 5, 4), md(5, 3, 3)];
 /** 金髪 H,1,2,3。胸の星、ベルト、袖口とブーツのふちの金にも使う */
 export const HAIR4 = [md(7, 7, 5), md(7, 6, 1), md(6, 4, 0), md(4, 2, 1)] as const;
-/** スーツの青 L,B,N。マスクは N */
+/** スーツとマスクの青 L,B,N */
 export const BLUE: Ramp = [md(3, 5, 7), md(1, 3, 6), md(1, 1, 4)];
 /** マント、スカート、手袋、ブーツの赤 R,r,d */
 export const RED: Ramp = [md(7, 3, 2), md(6, 1, 1), md(3, 0, 2)];

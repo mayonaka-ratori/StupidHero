@@ -47,30 +47,27 @@ export const FREE_ITEM_ICONS: Readonly<Record<FreeItem, string>> = {
  */
 interface Spot { hatX: number; hatY: number; hand: [number, number]; hatBehind?: boolean; noBag?: boolean }
 
-/** 立ち姿(STAND)の手前の手 */
-const HAND: [number, number] = [32, 35];
-
 const SPOTS: Readonly<Record<string, Spot>> = {
   // 路地裏
-  hoodie_civ: { hatX: 35, hatY: 8, hand: HAND },
-  suit_civ: { hatX: 35, hatY: 9, hand: HAND },
-  shopper_civ: { hatX: 35, hatY: 9, hand: HAND, noBag: true },
-  granny_civ: { hatX: 41, hatY: 14, hand: [34, 38] },
+  hoodie_civ: { hatX: 36, hatY: 8, hand: [24, 36] },
+  suit_civ: { hatX: 35, hatY: 7, hand: [24, 37] },
+  shopper_civ: { hatX: 35, hatY: 9, hand: [24, 38], noBag: true },
+  granny_civ: { hatX: 41, hatY: 14, hand: [30, 39] },
   // 地下駐車場(小物の色を塗り替えたシート 'guard_civ#ff8000' なども同じ)
-  guard_civ: { hatX: 35, hatY: 7, hand: HAND },
-  mechanic_civ: { hatX: 35, hatY: 8, hand: HAND },
-  clubber_civ: { hatX: 35, hatY: 7, hand: HAND },
-  officelady_civ: { hatX: 35, hatY: 8, hand: HAND },
+  guard_civ: { hatX: 35, hatY: 7, hand: [25, 35] },
+  mechanic_civ: { hatX: 36, hatY: 8, hand: [23, 36] },
+  clubber_civ: { hatX: 34, hatY: 8, hand: [26, 37] },
+  officelady_civ: { hatX: 35, hatY: 8, hand: [25, 37] },
   // ショッピングモール
-  mascot_civ: { hatX: 34, hatY: 9, hand: [30, 36] },
-  clerk_civ: { hatX: 35, hatY: 8, hand: HAND },
-  dancer_civ: { hatX: 35, hatY: 7, hand: HAND },
-  uncle_civ: { hatX: 35, hatY: 9, hand: HAND, noBag: true },
+  mascot_civ: { hatX: 34, hatY: 9, hand: [21, 37] },
+  clerk_civ: { hatX: 36, hatY: 8, hand: [26, 38] },
+  dancer_civ: { hatX: 36, hatY: 8, hand: [25, 35] },
+  uncle_civ: { hatX: 34, hatY: 9, hand: [22, 37], noBag: true },
   // 一目で分かるワル。モヒカンと宇宙人の帽子は、人の後ろで少し高く置き、
   // 髪のぎざぎざと触角が帽子の下のほうを突き抜けて見えるようにする
-  fp_mohawk: { hatX: 35, hatY: 4, hand: [35, 33], hatBehind: true },
-  fp_gang: { hatX: 35, hatY: 6, hand: [33, 35] },
-  fp_alien: { hatX: 35, hatY: 6, hand: HAND, hatBehind: true }
+  fp_mohawk: { hatX: 37, hatY: 5, hand: [23, 36], hatBehind: true },
+  fp_gang: { hatX: 34, hatY: 6, hand: [25, 37] },
+  fp_alien: { hatX: 36, hatY: 6, hand: [25, 35], hatBehind: true }
 };
 
 /** 表にある見た目のシートのキー(フリープレイに出る全部の見た目) */

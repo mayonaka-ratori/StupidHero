@@ -49,7 +49,7 @@ export class EndingScene extends Phaser.Scene {
     const boss = def.bossSheet;
     const bdef = sheetByKey(boss);
     this.add.sprite(170, 196, boss, frameIndex(bdef, 'defeat', 3)).setOrigin(...originFor(boss)).setDepth(Z.actor - 0.5);
-    const stars = this.add.sprite(154, 172, 'fx_stars', 0).setDepth(Z.actor);
+    const stars = this.add.sprite(145, 166, 'fx_stars', 0).setDepth(Z.actor);
     if (this.anims.exists(animKey('fx_stars', 'play'))) stars.play(animKey('fx_stars', 'play'));
     // 左:ヒーロー(大きく)
     const pool = this.add.graphics().setDepth(Z.ground + 1);

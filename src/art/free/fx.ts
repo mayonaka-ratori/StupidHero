@@ -17,20 +17,18 @@ const RX = 17, RY = 25;
 /** トゲの数 */
 const SPIKES = 12;
 
-
 /** 楕円のものさしで、真ん中からの距離(楕円の上で1) */
 const ell = (x: number, y: number): number => Math.hypot((x + 0.5 - CX) / RX, (y + 0.5 - CY) / RY);
 const angle = (x: number, y: number): number => Math.atan2(y + 0.5 - CY, x + 0.5 - CX);
 
 /**
- * トゲの外の端(楕円のものさし)。三角の波で、とがった先が SPIKES 本。
- * phase でトゲの場所を回し、long でトゲを1本おきに長くする
+ * トゲの外の端(楕円のものさし)。根元が広く先が針のように細いトゲが SPIKES 本。長いトゲと短いトゲを1本おきに置く。
+ * phase でトゲの場所を回す。k は、トゲの高さに掛ける数(色の段を付けるときに小さくする)
  */
-function spikeEdge(a: number, phase: number, long = 0): number {
-  const u = ((a / (Math.PI * 2)) * SPIKES + phase + 100) % 1;
-  const tri = 1 - Math.abs(u * 2 - 1);
-  const k = Math.floor(((a / (Math.PI * 2)) * SPIKES + phase + 100)) % 2;
-  return 1 + tri * (0.26 + (k === 0 ? long : 0));
+function spikeEdge(a: number, phase: number, k = 1): number {
+  const u = (a / (Math.PI * 2)) * SPIKES + phase + 100;
+  const tri = 1 - Math.abs((u % 1) * 2 - 1);
+  return 0.97 + Math.pow(tri, 1.35) * (Math.floor(u) % 2 ? 0.44 : 0.32) * k;
 }
 
 /** 丸の外の端(楕円のものさし)。ほんの少しだけふくらんだりしぼんだりする */
@@ -38,34 +36,34 @@ const roundEdge = (i: number): number => 1.06 + (i % 2 ? 0.02 : 0);
 
 /** 殴りかかるときの光:赤いトゲトゲの輪 */
 export const auraAttack = (n: number): PixelGrid[] => gridFrames(64, 64, n, (g, i) => {
-  const phase = i * 0.25, long = i % 2 ? 0.06 : 0.02;
+  // 4コマでトゲ2本ぶん回って元に戻る
+  const phase = i * 0.5;
   for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
-    const d = ell(x, y), e = spikeEdge(angle(x, y), phase, long);
-    if (d < 0.8 || d > e) continue;
+    const d = ell(x, y), a = angle(x, y);
+    if (d < 0.83 || d > spikeEdge(a, phase)) continue;
     // 体に近いほど明るく、トゲの先ほど暗い
-    const t = (d - 0.8) / (e - 0.8);
-    g.px(x, y, d < 0.88 ? RED[0] : t > 0.78 ? RED[2] : RED[1]);
+    g.px(x, y, d < 0.89 ? RED[0] : d < spikeEdge(a, phase, 0.68) ? RED[1] : RED[2]);
   }
 });
 
-/** 素通りするときの光:水色の丸い輪と、立ちのぼる泡 */
+/** 素通りするときの光:水色の丸い膜(しゃぼん玉のように、左上と右下に白い光)と、立ちのぼる泡 */
 export const auraPass = (n: number): PixelGrid[] => gridFrames(64, 64, n, (g, i) => {
   const e = roundEdge(i);
   for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
-    const d = ell(x, y) * (1.02 - Math.abs(Math.sin(angle(x, y))) * 0.02);
-    if (d < 0.86 || d > e) continue;
-    g.px(x, y, d < 0.92 ? CYAN[0] : d < 0.99 ? CYAN[1] : CYAN[2]);
+    const a = angle(x, y);
+    const d = ell(x, y) * (1.02 - Math.abs(Math.sin(a)) * 0.02);
+    if (d < 0.88 || d > e) continue;
+    // 光のあたる向き(左上)からのずれ。0から1
+    const off = Math.abs(Math.atan2(Math.sin(a + 2.3), Math.cos(a + 2.3))) / Math.PI;
+    const shine = off < 0.3 || off > 0.86;
+    g.px(x, y, d > 1 ? CYAN[2] : d > 0.94 ? (shine ? CYAN[0] : CYAN[1]) : shine ? CYAN[1] : CYAN[2]);
   }
   // 泡(丸い粒)。輪の外を、コマごとに上へ動かす
   const bubbles: [number, number][] = [[9, 40], [55, 30], [12, 18], [52, 50]];
   bubbles.forEach(([bx, by], k) => {
     const y = by - ((i * 4 + k * 3) % 12);
-    const r = k % 2 ? 1 : 2;
-    if (r === 2) {
-      g.px(bx, y - 1, CYAN[1]).px(bx - 1, y, CYAN[1]).px(bx + 1, y, CYAN[2]).px(bx, y + 1, CYAN[2]).px(bx - 1, y - 1, CYAN[0]);
-    } else {
-      g.px(bx, y, CYAN[0]).px(bx + 1, y, CYAN[1]);
-    }
+    if (k % 2) g.px(bx, y, CYAN[0]).px(bx + 1, y, CYAN[1]);
+    else g.px(bx, y - 1, CYAN[1]).px(bx - 1, y, CYAN[1]).px(bx + 1, y, CYAN[2]).px(bx, y + 1, CYAN[2]).px(bx - 1, y - 1, CYAN[0]);
   });
 });
 
@@ -87,7 +85,7 @@ function edgeLine(g: PixelGrid, inside: (x: number, y: number) => boolean, col: 
 }
 
 export const auraAttackLine = (n: number): PixelGrid[] => gridFrames(64, 64, n, (g) => {
-  edgeLine(g, (x, y) => ell(x, y) <= spikeEdge(angle(x, y), 0, 0.02), RED[1]);
+  edgeLine(g, (x, y) => ell(x, y) <= spikeEdge(angle(x, y), 0), RED[1]);
 });
 
 export const auraPassLine = (n: number): PixelGrid[] => gridFrames(64, 64, n, (g) => {

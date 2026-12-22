@@ -1,345 +1,250 @@
 // 路地裏のボス(正体)。96×96、足の裏は y=91、体の真ん中は x=48。
-// はげ頭の大男。はだけた赤い革のベストから胸板と腹筋、金の鎖。両腕に水色の入れ墨、黒いズボンと長靴。
+// はげ頭にひげの大男。はだけた赤い革のベストから胸板と腹筋、金の鎖。太い腕に水色の入れ墨、黒いズボンと赤い長靴。
 // 体は bossKit の道具で組み立てる(人の仕組み figure.ts は使わない)。
 import { OUTLINE, PixelGrid, md } from '../lib';
-import { Mask, type Pt, Painter, sepLine } from './pix';
+import { Mask, Painter, type Pt } from './pix';
 import {
-  type ArmDims, type BArm, type BPose, type HeadArt, type Ramp4, type ScrapStyle,
-  alignFeet, armShapes, chevronMask, drawNeckAndHead, drawScraps, farRamp, footShape, hitDefeatRows, legShapes, moveUpperB, poseMaker, shade, shadeBall
+  type Act, type BArm, type BLeg, type Bones, type FacePatch, type HeadMap, type Ramp4, Solid,
+  alignFeet, alongLine, drawHand, drawNeckAndHead, drawScraps, dropShadow, farRamp, makePose, paint, paintHead, shoeMask, stroke
 } from './bossKit';
 
 // ---------- 色(15色) ----------
 /** 肌(市民とそろえた3色に、いちばん暗い色を足す) */
-const SKIN = [md(7, 6, 5), md(7, 5, 4), md(5, 3, 3), md(3, 1, 2)] as const;
-const VEST = [md(6, 1, 1), md(4, 0, 1), md(2, 0, 1), OUTLINE] as const;
-const PANTS = [md(3, 3, 4), md(2, 2, 3), md(1, 1, 2), OUTLINE] as const;
-/** 長靴(ベストと同じ赤い革) */
-const BOOTS: Ramp4 = [VEST[0], VEST[1], VEST[2], OUTLINE];
+const DEEP = md(3, 1, 2);
+const SKIN: Ramp4 = [md(7, 6, 5), md(7, 5, 4), md(5, 3, 3), DEEP];
+/** 赤い革(ベストと長靴) */
+const VEST: Ramp4 = [md(6, 1, 1), md(4, 0, 1), md(2, 0, 1), OUTLINE];
+const PANTS: Ramp4 = [md(3, 3, 4), md(2, 2, 3), md(1, 1, 2), OUTLINE];
 const INK = [md(1, 5, 6), md(0, 3, 5)] as const;
-const GOLD: Ramp4 = [md(7, 7, 3), md(7, 5, 1), VEST[1]];
-
-type BossFace = 'grim' | 'grin' | 'shout' | 'hurt' | 'ko';
+const GOLD = [md(7, 7, 3), md(7, 5, 1)] as const;
+/** 革は、明るい所をせまく、くっきり */
+const LEATHER = [0.86, 0.42, -0.3] as const;
+/** 化けていた服の切れはし(黒いズボン、白いシャツ、ピンクの服)。表の色と影の色を交互に */
+const SCRAP = [PANTS[0], PANTS[1], SKIN[0], SKIN[1], VEST[0], VEST[1]];
 
 // ---------- 頭 ----------
 
-/** 頭の格子の大きさと、首がつながる点 */
-const HW = 22, HH = 22, NX = 9, NY = 18;
-
-function bossHead(face: BossFace): HeadArt {
-  const P = new Painter(HW, HH);
-  // はげ頭(後ろに大きい丸)と、角ばった太いあご、前に出た鼻
-  const head = P.mask().ellipse(10, 8.5, 7.6, 7.8)
-    .union(P.mask().poly([[3.5, 9], [16.5, 8], [18.2, 12.5], [18, 16.5], [15, 19.4], [7, 19.4], [3.6, 15]]))
-    .union(P.mask().poly([[16.5, 8.5], [20.3, 13.2], [17, 14.2]]));
-  shadeBall(P, head, SKIN, 11.5, 7, 12, 13, { sep: 'none', cut: [0.52, -0.12, -0.45] });
-  // 耳(ふちは影の色で、目に見えないように明るく)
-  const ear = P.mask().ellipse(6.2, 11.8, 1.6, 2.4);
-  shadeBall(P, ear, [SKIN[0], SKIN[1], SKIN[2]], 5.5, 10.5, 3, 3, { sep: 'dark', cut: [0.4, -0.2, -0.9] });
-  P.px(7, 11, SKIN[2]).px(7, 12, SKIN[2]);
-  const o = OUTLINE, dk = SKIN[3], sh = SKIN[2], wt = SKIN[0];
-  const put = (pts: [number, number][], c: string) => { for (const [x, y] of pts) P.px(x, y, c); };
-  const bd = VEST[2];
-  // 首の後ろの肉のしわ
-  put([[4, 16], [5, 17]], dk);
-  // 濃いあごひげ(あごの線にそって、口のまわりまで)
-  const beard = P.mask().poly([[8.5, 16.5], [12.5, 14.6], [15, 13.6], [18.8, 13.6], [18.6, 17], [15.4, 19.6], [8, 19.6]]).intersect(head);
-  beard.each((x, y) => { P.px(x, y, bd); });
-  // 眉(太く濃い)と目(くぼみの中に白い光)
-  put([[16, 12], [17, 12]], sh);
-  if (face === 'hurt') {
-    // 目をぎゅっとつぶる(しわを寄せる)
-    put([[12, 8], [13, 8], [16, 8], [17, 8]], o);
-    put([[13, 10], [14, 10], [15, 10], [16, 10]], o);
-    put([[14, 9], [15, 9], [13, 11], [14, 11], [15, 11]], dk);
-  } else if (face === 'ko') {
-    // 目を回す(×)
-    put([[11, 8], [12, 8], [13, 8], [14, 8], [15, 8], [16, 8], [17, 8]], dk);
-    put([[13, 9], [16, 9], [14, 10], [15, 10], [13, 11], [16, 11]], o);
-  } else {
-    // 怒った眉:前へ下がる、2段の太さ。その下のくぼみに目
-    put([[11, 7], [12, 7], [13, 7], [12, 8], [13, 8], [14, 8], [15, 8], [14, 9], [15, 9], [16, 9], [17, 9], [16, 8]], o);
-    put([[13, 9], [13, 10], [13, 11], [14, 11], [15, 11], [16, 11]], dk);
-    put([[14, 10]], wt);
-    put([[15, 10], [16, 10]], o);
-    if (face === 'shout') put([[14, 10], [15, 10]], wt);
-    put([[17, 10]], sh);
-  }
-  // 口(ひげの中。唇は明るく)
-  if (face === 'grim') { put([[14, 15], [15, 15], [16, 15], [17, 15], [18, 15]], o); put([[15, 16], [16, 16], [17, 16]], sh); }
-  if (face === 'grin') {
-    put([[13, 14], [14, 15], [18, 15], [19, 14], [14, 16], [15, 17], [16, 17], [17, 17], [18, 16]], o);
-    put([[15, 15], [16, 15], [17, 15]], wt);
-    put([[15, 16], [16, 16], [17, 16]], o);
-  }
-  if (face === 'shout' || face === 'hurt') {
-    put([[14, 14], [15, 14], [16, 14], [17, 14], [18, 14], [14, 15], [14, 16], [14, 17], [15, 18], [16, 18], [17, 18], [18, 17]], o);
-    put([[15, 15], [16, 15], [17, 15], [18, 15]], wt);
-    put([[15, 16], [16, 16], [17, 16], [18, 16], [15, 17], [16, 17], [17, 17]], o);
-    put([[16, 17], [17, 17]], VEST[0]);
-  }
-  if (face === 'ko') {
-    put([[14, 15], [15, 15], [16, 15], [17, 15], [14, 16], [15, 17], [16, 17]], o);
-    put([[15, 16], [16, 16]], VEST[0]);
-  }
-  // 金の耳飾り
-  P.px(6, 14, GOLD[1]).px(6, 15, GOLD[0]);
-  return { g: P.g, nx: NX, ny: NY };
-}
+/** s 肌、b ひげ、a c k 肌の決まった色(明るい、影、いちばん暗い)、e 耳、g 金の耳飾り、o ふち色、w 白目と歯(肌の明るい色)、r 舌 */
+const HEAD: HeadMap = {
+  nx: 9, ny: 18,
+  rows: [
+    '.....sssssss.......',
+    '...sssssssssss.....',
+    '..sssssssssssss....',
+    '.sssssssssssssss...',
+    '.sssssssssssssss...',
+    'ssssssssssssssss...',
+    'sssssssssssccsss...',
+    'ssssssssooosssso...',
+    'sssssssssoooosooo..',
+    'skeesssskcwocsowk..',
+    'keaeksskkcccscccss.',
+    'kecckssssssscssas..',
+    '.keekssssscccsssas.',
+    '.ssgssssbssssscccc.',
+    '..kgssbbbbbbbbbbbb.',
+    '..ksbbbbbooooobbb..',
+    '..kbbbbbbbcccbbbb..',
+    '...bbbbbbbbbbbbb...',
+    '....bbbbbbbbbbbb...',
+    '......bbbbbbbb.....'
+  ],
+  auto: {
+    s: { ramp: SKIN, ball: [8, 7, 9.5, 11.5], cut: [0.76, 0.16, -0.45] },
+    b: { ramp: [VEST[1], VEST[2], OUTLINE], ball: [10, 12, 9, 8], cut: [0.5, -0.1, -9] }
+  },
+  fixed: { a: SKIN[0], e: SKIN[1], c: SKIN[2], k: DEEP, g: GOLD[1], o: OUTLINE, w: SKIN[0], r: VEST[0] }
+};
+const FACES = {
+  grim: [],
+  grin: [[9, 14, ['o      o', 'owwwwwwo', ' owwwwo ']]],
+  shout: [[9, 13, [' ssscccc', 'oooooooo', 'owwwwwwo', 'orooooro', ' orrrro ', '  oooo  ']]],
+  hurt: [
+    [8, 7, ['sscssssss', 'ooosssooo', 'ssoosoosk', 'ooossscoo']],
+    [10, 14, ['oooooo', 'owwwwo', 'oooooo', ' owwo ']]
+  ],
+  ko: [
+    [8, 7, ['ssssssss ', 'osossoso ', 'sosssosss', 'osossoso ']],
+    [10, 15, ['ooooo', 'orro ']]
+  ]
+} satisfies Record<string, FacePatch[]>;
+type Face = keyof typeof FACES;
 
 // ---------- 体 ----------
 
-const ARM: ArmDims = { up: 5, fore: 4.6, wrist: 3.6, fist: 3.8, bulge: 1.2 };
-const THIGH = 6.2, SHIN = 5, ANKLE = 4;
+const BONES: Bones = { spine: 27, up: 15, fore: 14, thigh: 17.4, shin: 17.4, shF: [-16, 6], shB: [14, 5], hipW: 5.5, neck: 0 };
+const FIST = 5;
 
-/** 肩(腕のつけ根)。手前は左、奥は右 */
-const shoulderF = (p: BPose): Pt => [p.neck[0] - 10, p.neck[1] + 6];
-const shoulderB = (p: BPose): Pt => [p.neck[0] + 9, p.neck[1] + 5];
-
-/** 腕の入れ墨(水色のやじり模様)。肌の上だけに描き、影のところは暗い水色。はみ出た1ドットは描かない */
-function armTattoo(P: Painter, a: Pt, b: Pt, t0: number, t1: number, count: number, r: number, far: boolean): void {
-  const m = chevronMask(P, a, b, t0, t1, count, r, 2.2);
-  m.each((x, y) => {
-    const cur = P.g.get(x, y);
-    if (cur !== SKIN[0] && cur !== SKIN[1] && cur !== SKIN[2]) m.set(x, y, false);
-  });
-  const keep: Pt[] = [];
-  m.each((x, y) => {
-    let k = 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && m.has(x + dx, y + dy)) k++;
-    if (k >= 2) keep.push([x, y]);
-  });
-  for (const [x, y] of keep) P.px(x, y, far || P.g.get(x, y) === SKIN[2] ? INK[1] : INK[0]);
-}
-
-function drawArm(P: Painter, s: Pt, arm: BArm, far: boolean): void {
-  const sk = far ? farRamp(SKIN) : SKIN;
-  const { upper, fore, hand } = armShapes(P, s, arm, ARM);
-  const all = upper.clone().union(fore).union(hand);
-  // 腕全体を、前に描いた物から体の中の線(肌のいちばん暗い色)で分ける
-  sepLine(P.g, all, sk[3] ?? sk[2]);
-  // 肩の丸み(三角筋)
-  const delt = P.mask().ellipse(s[0], s[1] + 0.5, 5.6, 5.2);
-  shade(P, upper.clone().union(delt), sk, { sep: 'none', hi: 0.34, lo: 0.62 });
-  shade(P, fore, sk, { sep: 'dark', hi: 0.34, lo: 0.62 });
-  armTattoo(P, s, arm.e, 0.3, 0.78, 2, 3.6, far);
-  armTattoo(P, arm.e, arm.h, 0.3, 0.3, 1, 3.2, far);
-  // こぶし:玉のように塗り、指の境目に影の線
-  const hx = arm.h[0], hy = arm.h[1];
-  shadeBall(P, hand, sk, hx - 1, hy - 1, ARM.fist + 1.5, ARM.fist + 1.5, { sep: 'line', cut: [0.5, 0.05, -0.4] });
-  const dx = arm.h[0] - arm.e[0], dy = arm.h[1] - arm.e[1], L = Math.hypot(dx, dy) || 1;
-  const ux = dx / L, uy = dy / L;
-  if ((arm.hand ?? 'fist') === 'fist') {
-    for (let q = -2; q <= 2; q++) {
-      const x = Math.round(hx + ux * 1.2 - uy * q), y = Math.round(hy + uy * 1.2 + ux * q);
-      if (hand.has(x, y) && hand.has(x + Math.round(ux), y + Math.round(uy))) P.px(x, y, sk[2]);
+/** 腕の入れ墨(水色のやじり模様)。肌の上だけに描き、影のところは暗い水色 */
+function tattoo(P: Painter, at: (t: number, s?: number) => Pt, t: number, half: number, slant: number, only: Mask): void {
+  for (let s = -half; s <= half; s += 0.5) {
+    for (const d of [0, 0.05]) {
+      const [x, y] = at(t + d - Math.abs(s) * slant, s), px = Math.round(x), py = Math.round(y);
+      const c = P.g.get(px, py);
+      if (!only.has(px, py) || c === null) continue;
+      P.px(px, py, c === SKIN[0] || c === SKIN[1] ? INK[0] : INK[1]);
     }
   }
 }
 
-function drawLeg(P: Painter, hipJ: Pt, leg: BPose['lF'], far: boolean, extra?: Mask): void {
-  const pr = far ? farRamp(PANTS) : PANTS;
-  const { thigh, shin } = legShapes(P, hipJ, leg, THIGH, SHIN, ANKLE);
-  const m = thigh.clone().union(shin);
-  if (extra) m.union(extra);
-  shade(P, m, pr, { sep: 'line', hi: 0.22, lo: 0.6, deep: 0.93 });
-  // ひざ:明るい点と、裏のしわ
-  const k: Pt = [Math.round(leg.k[0]), Math.round(leg.k[1])];
-  if (m.has(k[0] - 2, k[1] - 1)) P.px(k[0] - 2, k[1] - 1, pr[0]).px(k[0] - 1, k[1] - 1, pr[0]);
-  P.px(k[0] + 2, k[1], pr[2]).px(k[0] + 3, k[1] + 1, pr[2]);
-  // 長靴:すねの下と足。はき口は少し広い
-  const toe = leg.toe ?? 0;
-  const bootTop: Pt = [leg.k[0] + (leg.a[0] - leg.k[0]) * 0.56, leg.k[1] + (leg.a[1] - leg.k[1]) * 0.56];
-  const boot = P.mask().capsule(bootTop, leg.a, SHIN + 0.4, ANKLE).union(footShape(P, leg.a, toe, 11, 4, 3.6));
-  const br = far ? farRamp(BOOTS) : BOOTS;
-  shade(P, boot, br, { sep: 'line', hi: 0.28, lo: 0.62, deep: 0.9 });
-  // はき口の明るい線と、底
-  boot.each((x, y) => { if (!boot.has(x, y - 1) && y < leg.a[1] - 3) P.px(x, y, br[0]); });
-  if (Math.abs(toe) < 0.25) {
-    let yb = 0;
-    boot.each((_x, y) => { yb = Math.max(yb, y); });
-    boot.each((x, y) => { if (y === yb) P.px(x, y, OUTLINE); });
-    // つま先のつや
-    const tx = Math.round(leg.a[0] + 6), ty = Math.round(leg.a[1] + 1);
-    if (boot.has(tx, ty)) P.px(tx, ty, br[0]).px(tx + 1, ty, br[0]);
-  }
+/** 太い腕:丸い肩、力こぶ、前腕のふくらみ、大きなこぶし */
+function drawArm(P: Painter, arm: BArm, far: boolean): void {
+  const sk = far ? farRamp(SKIN) : SKIN;
+  const { s, e, h } = arm, up = alongLine(s, e), fo = alongLine(e, h);
+  // 力こぶは、ひじを曲げる側
+  const bend = -(Math.sign((e[0] - s[0]) * (h[1] - e[1]) - (e[1] - s[1]) * (h[0] - e[0])) || 1);
+  const ang = Math.atan2(e[1] - s[1], e[0] - s[0]);
+  const S = new Solid(P)
+    .ball(up(0.06), 8, 7.6, 1).rod(s, e, 6, 4.8)
+    .ball(up(0.58, bend * 1.8), 6, 4.8, 1.5, ang)
+    .tube([[...e, 4.8], [...fo(0.3, -bend * 0.6), 5.6], [...fo(0.82), 3.9]], 0.5);
+  paint(P, S, sk);
+  // 肩と力こぶの境目、ひじの内側
+  stroke(P, [up(0.42, -bend * 5), up(0.36, -bend * 1.5)], sk[2], S.m);
+  stroke(P, [fo(0.02, bend * 4), fo(0.06, bend * 1)], sk[3] ?? sk[2], S.m);
+  tattoo(P, up, 0.46, 4, 0.05, S.m);
+  tattoo(P, up, 0.72, 3.5, 0.05, S.m);
+  tattoo(P, fo, 0.56, 3.5, 0.05, S.m);
+  drawHand(P, arm, FIST, sk);
 }
 
-/** 胴:革のベストと、はだけた胸板と腹筋 */
-function drawTorso(P: Painter, pose: BPose): void {
-  const n = pose.neck, p = pose.hip;
-  const lean = (p[0] - n[0]) / Math.max(1, p[1] - n[1]);
-  const X = (dx: number, dy: number): number => n[0] + dx + lean * dy;
-  const Y = (dy: number): number => n[1] + dy;
-  const T = (dx: number, dy: number): Pt => [X(dx, dy), Y(dy)];
-  const H = p[1] - n[1];
-  // 胴の形(逆三角)
-  const body = P.mask().poly([
-    T(-6, -2), T(6, -3), T(12, 1), T(15, 7), T(14, 15), [p[0] + 10, p[1] - 5], [p[0] - 10, p[1] - 5], T(-14, 16), T(-16, 8), T(-12, 1)
-  ]);
-  shade(P, body, VEST, { sep: 'line', hi: 0.3, lo: 0.66 });
-  // はだけた前:胸板と腹筋
-  const open = P.mask().poly([T(-5, -1), T(8, -2), T(9, 8), T(7, 16), [p[0] + 5, p[1] - 5], [p[0] - 2, p[1] - 5], T(-3, 16), T(-5, 8)]);
-  open.intersect(body);
-  shade(P, open, SKIN, { sep: 'none', hi: 0.28, lo: 0.68, deep: 0.95 });
-  // ベストのふち(開いたところに明るい線)
-  open.each((x, y) => {
-    if (!open.has(x - 1, y) && body.has(x - 1, y)) P.px(x - 1, y, VEST[0]);
-    if (!open.has(x + 1, y) && body.has(x + 1, y)) P.px(x + 1, y, VEST[2]);
-  });
-  // 胸の下の線(左右の胸)と、みぞおちから下の線
-  const c = 2;
-  const put = (dx: number, dy: number, col: string) => { const x = Math.round(X(dx, dy)), y = Math.round(Y(dy)); if (open.has(x, y)) P.px(x, y, col); };
-  // 左右の胸:下のふちに影と暗い線、左上に明るいところ
-  for (const [x0, x1] of [[-4, 1], [3, 8]] as const) {
-    for (let dx = x0; dx <= x1; dx++) { put(dx, 10, SKIN[3]); if (dx > x0) put(dx, 9, SKIN[2]); }
-    put(x0, 9, SKIN[3]);
-    for (let dx = x0 + 1; dx <= x0 + 2; dx++) { put(dx, 3, SKIN[0]); put(dx, 4, SKIN[0]); }
+/** 黒いズボンと、ベルトのついた赤い長靴 */
+function drawLeg(P: Painter, { j, k, a, toe }: BLeg, far: boolean): void {
+  const pr = far ? farRamp(PANTS) : PANTS, br = far ? farRamp(VEST) : VEST;
+  const th = alongLine(j, k), sh = alongLine(k, a);
+  const S = new Solid(P).rod(j, k, 7.8, 6.2).ball(k, 6.4, 6.2, 0.6).rod(k, sh(0.7), 6, 5.6);
+  paint(P, S, pr, { cut: [0.8, 0.3, -0.35] });
+  // もものしわ、ひざのしわ
+  stroke(P, [th(0.3, -7), th(0.44, -2.5)], pr[2], S.m);
+  stroke(P, [th(0.84, -6), th(0.9, -1)], pr[2], S.m);
+  stroke(P, [sh(0.2, -6), sh(0.16, -1.5), sh(0.2, 1.5)], pr[2], S.m);
+  // 長靴:筒、つま先、底
+  const shoe = shoeMask(P, a, toe, 12, 5, 5, 4);
+  const B = new Solid(P).slab(shoe, 4).rod(sh(0.62), sh(0.98), 6, 5, 1).ball(alongTo(a, toe, 8, 1.6), 4.4, 3.2, 2, toe);
+  paint(P, B, br, { cut: LEATHER, rim: -0.75 });
+  // はき口の折り返しと、足首のベルト(金の留め具)
+  const cuff = new Solid(P).rod(sh(0.6, 5), sh(0.6, -5), 1.6);
+  paint(P, cuff, br, { cut: [0.5, 0, -9] });
+  stroke(P, [sh(0.93, 5.5), sh(0.93, -5.5)], br[3] ?? br[2], B.m);
+  if (!far) { const q = sh(0.93, 1); P.rect(q[0] - 1, q[1] - 1, 3, 3, GOLD[1]).px(q[0], q[1], OUTLINE).px(q[0] - 1, q[1] - 1, GOLD[0]); }
+  shoe.each((x, y) => { if (!shoe.has(x, y + 1)) P.px(x, y, OUTLINE); });
+}
+
+/** 足首 a から、つま先の向きへ f、下へ d 進んだ点 */
+const alongTo = (a: Pt, toe: number, f: number, d: number): Pt =>
+  [a[0] + Math.cos(toe) * f - Math.sin(toe) * d, a[1] + Math.sin(toe) * f + Math.cos(toe) * d];
+
+/** scraps は化けた服の切れはし(大きいほど遠くへ)。over は奥の腕を胴の手前に描く */
+function drawBoss(act: Act, face: Face, scraps = 0, o: { over?: boolean } = {}): PixelGrid {
+  const P = new Painter(96, 96), pose = makePose(BONES, act), { T } = pose;
+  if (scraps) drawScraps(P, T(0, 12), scraps, SCRAP);
+  const o0 = T(0, 0), o1 = T(1, 0), tilt = Math.atan2(o1[1] - o0[1], o1[0] - o0[0]);
+  if (!o.over) drawArm(P, pose.aB, true);
+  drawLeg(P, pose.lB, true);
+  drawLeg(P, pose.lF, false);
+  // 腰まわり
+  const pel = new Solid(P).rod(T(-6, 26), T(6, 26), 6.5).rod(T(-4, 29), T(4, 29), 6.4);
+  paint(P, pel, PANTS, { sep: 'none', cut: [0.8, 0.3, -0.35] });
+  stroke(P, [T(1.5, 29), T(1, 35.5)], PANTS[3]!, pel.m);
+  stroke(P, [T(-2, 31), T(-7, 29)], PANTS[2], pel.m);
+  stroke(P, [T(4, 31), T(8, 29)], PANTS[2], pel.m);
+
+  // はだかの胴:首から肩へ盛り上がる筋肉、胸板、6つに割れた腹
+  const S = new Solid(P)
+    .ball(T(-1, 11), 15.5, 13, 0, tilt).ball(T(0, 21), 11.5, 10, 0, tilt)
+    .rod(T(0, -4), T(-13, 3), 5, 5, 1).rod(T(0, -4), T(11, 3), 5, 4.6, 1)
+    .ball(T(-5.6, 8.6), 8.4, 6.4, 7.6, tilt).ball(T(8, 8.4), 6.6, 6.2, 7.6, tilt);
+  for (const [y, r] of [[17.2, 2.6], [21.6, 2.5], [25.6, 2.3]] as const) {
+    S.ball(T(-2, y), 4, r, 11.5, tilt).ball(T(5.6, y), 3.4, r, 11.5, tilt);
   }
-  // 胸の間と、腹筋の線
-  for (let dy = 2; dy <= 9; dy++) put(c, dy, SKIN[2]);
-  for (let dy = 11; dy < H - 6; dy++) put(c, dy, SKIN[2]);
-  for (const dy of [15, 19, 23]) {
-    if (dy >= H - 7) continue;
-    for (const dx of [-1, 0, 1, 3, 4, 5]) put(dx, dy, SKIN[2]);
-    put(-1, dy + 1, SKIN[0]); put(3, dy + 1, SKIN[0]);
-  }
-  // 立てたえり
-  const col = P.mask().poly([T(-8, -3), T(-4, -5), T(-2, 1), T(-6, 3)]).union(P.mask().poly([T(5, -5), T(9, -3), T(9, 2), T(6, 0)]));
-  shade(P, col, VEST, { sep: 'outline', hi: 0.4, lo: 0.7 });
-  // 金の鎖と飾り
-  for (let i = 0; i <= 10; i++) {
-    const a = (i / 10) * Math.PI;
-    const dx = -3 + i * 1.1, dy = 1 + Math.round(Math.sin(a) * 6);
-    put(dx, dy, i % 2 ? GOLD[1] : GOLD[0]);
-  }
-  const mx = Math.round(X(2, 8)), my = Math.round(Y(8));
-  P.rect(mx - 1, my, 3, 3, GOLD[1]).px(mx - 1, my, GOLD[0]).px(mx, my, GOLD[0]).px(mx + 1, my + 2, GOLD[2]);
+  S.clip(P.mask().poly([T(-20, -12), T(20, -12), T(18, 14), T(12, 26), T(-12, 26), T(-18, 14)]));
+  paint(P, S, SKIN, { cut: [0.8, 0.36, -0.16] });
+  // 胸の下と胸の間のくぼみ
+  stroke(P, [T(-12, 13), T(-8, 15), T(-2, 14.6), T(1.4, 12), T(4, 14), T(9, 14.4), T(12, 12)], DEEP, S.m);
+  stroke(P, [T(1.6, 4), T(1.6, 11)], SKIN[2], S.m);
+  stroke(P, [T(1.8, 15), T(1.8, 26)], SKIN[2], S.m);
+  P.px(...T(-7.4, 11.6), DEEP); P.px(...T(9.6, 11.4), DEEP);
+
+  // 革のベスト(前を大きくはだける)
+  const vL = P.mask().poly([T(-5, -5), T(-9, -5), T(-15, -1), T(-18, 6), T(-15.5, 16), T(-12, 27), T(-5, 27), T(-6.4, 18), T(-8.6, 9), T(-7, 1)]);
+  const vR = P.mask().poly([T(6, -5), T(10, -4), T(14, 0), T(16, 6), T(14.5, 16), T(11.5, 27), T(8, 27), T(10.4, 17), T(12.8, 8), T(10, 2)]);
+  dropShadow(P, shift(P, vL, 2, 1), [SKIN]);
+  paint(P, new Solid(P).slab(vL, 4), VEST, { cut: [0.8, 0.3, -0.3], sep: 'outline' });
+  paint(P, new Solid(P).slab(vR, 4), farRamp(VEST), { cut: [0.8, 0.3, -0.3], sep: 'outline' });
+  // ベストのふちのぬい目(金のびょう)
+  for (const [x, y] of [[-9, 5], [-10.2, 10], [-9.4, 15], [-8.2, 20], [-7, 24.6]] as const) P.px(...T(x, y), GOLD[1]);
   // ベルトと金のバックル
-  const by = Math.round(p[1] - 5);
-  for (let x = Math.round(p[0] - 12); x <= Math.round(p[0] + 12); x++) {
-    if (P.g.get(x, by) && P.g.get(x, by) !== OUTLINE) { P.px(x, by, OUTLINE); P.px(x, by + 1, PANTS[2]); }
-  }
-  const bx = Math.round(p[0] + 1);
-  P.rect(bx, by - 1, 5, 4, GOLD[1]).px(bx, by - 1, GOLD[0]).px(bx + 1, by - 1, GOLD[0]).px(bx, by, GOLD[0])
-    .px(bx + 2, by + 1, OUTLINE).px(bx + 4, by + 2, GOLD[2]);
-}
+  const belt = new Solid(P).rod(T(-11, 26.4), T(11, 26.4), 1.9);
+  belt.m.each((x, y) => { P.px(x, y, OUTLINE); });
+  stroke(P, [T(-10, 25.8), T(-4, 25.8)], PANTS[1]);
+  const bk = P.mask().poly([T(-1, 23.6), T(6, 23.6), T(6, 29), T(-1, 29)]);
+  paint(P, new Solid(P).slab(bk, 1.6), [GOLD[0], GOLD[1], GOLD[1], VEST[1]], { cut: [0.7, 0, -0.1], sep: 'outline' });
+  stroke(P, [T(1.6, 26.2), T(3.6, 26.2)], OUTLINE);
 
-function drawBoss(pose0: BPose, face: BossFace, scraps = 0): PixelGrid {
-  const P = new Painter(96, 96);
-  // 脚を長く見せるため、腰を2ドット上げる
-  const pose: BPose = { ...pose0, hip: [pose0.hip[0], pose0.hip[1] - 2] };
-  // 切れはしは体より奥に(顔にかからないように)
-  if (scraps) drawScraps(P, pose, scraps, SCRAPS);
-  const p = pose.hip;
-  // 奥の腕と脚
-  drawArm(P, shoulderB(pose), pose.aB, true);
-  drawLeg(P, [p[0] + 4, p[1]], pose.lB, true);
-  // 手前の脚は、腰まわりと1つの形で塗る
-  const pelvis = P.mask().poly([[p[0] - 10, p[1] - 6], [p[0] + 10, p[1] - 6], [p[0] + 9.5, p[1] + 2], [p[0] + 3, p[1] + 6], [p[0] - 4, p[1] + 6], [p[0] - 10, p[1] + 2]]);
-  drawLeg(P, [p[0] - 4, p[1]], pose.lF, false, pelvis);
-  drawTorso(P, pose);
-  drawNeckAndHead(P, pose, bossHead(face), 5, [SKIN[1], SKIN[2], SKIN[3]], false, SKIN[3]);
-  drawArm(P, shoulderF(pose), pose.aF, false);
+  drawNeckAndHead(P, pose, paintHead(HEAD, FACES[face], pose.up), 6.4, SKIN, 0);
+  // 首にかけた太い金の鎖と、四角い飾り
+  for (let i = 0; i <= 12; i++) {
+    const q = T(-6.5 + i * 1.3, 0.5 + Math.sin((i / 12) * Math.PI) * 7.5);
+    P.px(q[0], q[1], i % 3 === 1 ? GOLD[0] : GOLD[1]).px(q[0], q[1] + 1, i % 3 === 1 ? GOLD[1] : VEST[1]);
+  }
+  const med = T(1.4, 10);
+  const mm = P.mask().rect(Math.round(med[0]) - 2, Math.round(med[1]) - 2, 4, 5);
+  paint(P, new Solid(P).slab(mm, 1.4), [GOLD[0], GOLD[1], GOLD[1], VEST[1]], { cut: [0.62, 0, -0.1], sep: 'outline' });
+  // ベストの立てたえり
+  const col = P.mask().poly([T(-5, 0), T(-8, -10), T(-14, -8), T(-15.5, 0), T(-10, 4), T(-6.6, 9)]);
+  paint(P, new Solid(P).slab(col, 3), VEST, { cut: [0.7, 0.2, -0.3], sep: 'outline' });
+  if (o.over) drawArm(P, pose.aB, true);
+  drawArm(P, pose.aF, false);
   P.outline();
   return P.g;
 }
 
-/** 化けていた服の切れはし(黒いズボン、白いシャツ、ピンクの服) */
-const SCRAPS: ScrapStyle = {
-  dy: 14, spread: 0.4, xMax: 93, yMin: -Infinity,
-  colors: [PANTS[2], SKIN[0], VEST[0], PANTS[1], VEST[0], SKIN[0], VEST[0], PANTS[2]]
-};
+/** 形をずらす */
+function shift(P: Painter, m: Mask, dx: number, dy: number): Mask {
+  const o = P.mask();
+  m.each((x, y) => { o.set(x + dx, y + dy); });
+  return o;
+}
 
-const STAND: BPose = {
-  head: [52, 24], neck: [49, 26], hip: [47, 57],
-  aB: { e: [62, 42], h: [65, 52] },
-  aF: { e: [39, 44], h: [44, 54] },
-  lB: { k: [54, 73], a: [57, 86] },
-  lF: { k: [42, 73], a: [39, 86] }
-};
-
-const pose = poseMaker(STAND);
+/** 立ち姿:脚を開き、両のこぶしを握って肩をいからせる */
+const STAND: Act = { hip: [47, 53], lean: 5, aF: [-24, 30], aB: [30, 4], lF: [37, 86], lB: [59, 86], head: [2, 0] };
+const act = (a: Partial<Act>): Act => ({ ...STAND, ...a });
 
 export function buildBoss(): PixelGrid[][] {
-  // 0 正体を現す:しゃがんで服を裂き、両腕を広げて立ち、こぶしを鳴らす
-  const r0 = pose((p) => {
-    p.hip = [47, 63]; p.neck = [51, 33]; p.head = [54, 31];
-    p.aF = { e: [46, 50], h: [56, 44] }; p.aB = { e: [64, 46], h: [60, 38] };
-    p.lF = { k: [50, 76], a: [42, 86] }; p.lB = { k: [60, 77], a: [58, 86] };
-  });
-  const r1 = pose((p) => {
-    p.hip = [47, 59]; p.neck = [48, 28]; p.head = [51, 26];
-    p.aF = { e: [34, 38], h: [27, 30] }; p.aB = { e: [66, 36], h: [74, 29] };
-  });
-  const r2 = pose((p) => {
-    p.aF = { e: [33, 34], h: [36, 22] }; p.aB = { e: [67, 32], h: [65, 20] };
-  });
-  const r3 = pose((p) => {
-    p.aF = { e: [42, 42], h: [51, 37] }; p.aB = { e: [63, 38], h: [56, 36], hand: 'open' };
-  });
+  // 0 正体を現す:体を丸めて力をためる → 服を裂いて胸を張る → 両腕を上げて力こぶ → こぶしを手のひらに打ちつける
   const reveal = [
-    drawBoss(r0, 'grim', 1), drawBoss(r1, 'shout', 2), drawBoss(r2, 'shout', 3), drawBoss(r3, 'grin', 4)
+    drawBoss(act({ hip: [45, 68], lean: 26, sq: 0.88, aF: [30, 126], aB: [26, 130], lF: [28, 86], lB: [62, 86] }), 'grim', 1),
+    drawBoss(act({ hip: [47, 57], lean: -8, sq: 1, tilt: -1, aF: [-74, -20], aB: [74, 24], lF: [32, 86], lB: [64, 86] }), 'shout', 2),
+    drawBoss(act({ hip: [47, 52], lean: -2, sq: 1.04, aF: [-92, 172], aB: [92, -172], lF: [35, 86], lB: [61, 86] }), 'shout', 3),
+    drawBoss(act({ aF: [-26, 100, 'fist', 1.35], aB: [26, -104, 'open', 1.1] }), 'grin', 4, { over: true })
   ].map((g) => alignFeet(g));
 
-  // 1 待機:こぶしを構えて、肩で息をする
-  const i0 = pose((p) => {
-    p.aF = { e: [40, 44], h: [49, 47] }; p.aB = { e: [62, 42], h: [68, 46] };
-  });
-  const idle = [alignFeet(drawBoss(i0, 'grim')), alignFeet(drawBoss(moveUpperB(i0, 0, 1), 'grim'))];
-
-  // 2 暴れる:両こぶしを振り上げる → たたきつける → 奥の腕でなぎ払う → 足を踏み鳴らす
-  const a0 = pose((p) => {
-    p.head = [51, 24];
-    p.aF = { e: [35, 21], h: [38, 9] }; p.aB = { e: [63, 18], h: [61, 7] };
-  });
-  const a1 = pose((p) => {
-    p.hip = [49, 58]; p.neck = [55, 30]; p.head = [58, 28];
-    p.aF = { e: [60, 46], h: [70, 55] }; p.aB = { e: [69, 42], h: [78, 51] };
-    p.lF = { k: [52, 73], a: [54, 86] }; p.lB = { k: [48, 74], a: [41, 86] };
-  });
-  const a2 = pose((p) => {
-    p.neck = [51, 27]; p.head = [54, 25];
-    p.aB = { e: [70, 32], h: [81, 33] }; p.aF = { e: [37, 40], h: [34, 49] };
-  });
-  const a3 = pose((p) => {
-    p.hip = [46, 58];
-    p.lF = { k: [52, 66], a: [53, 78] };
-    p.aF = { e: [33, 38], h: [29, 30] }; p.aB = { e: [66, 37], h: [72, 30] };
-  });
-  const rampage = [
-    alignFeet(drawBoss(a0, 'shout')), alignFeet(drawBoss(a1, 'shout')), alignFeet(drawBoss(a2, 'grin')), alignFeet(drawBoss(a3, 'shout'))
+  // 1 待機:こぶしを握って、肩で息をする
+  const idle = [
+    alignFeet(drawBoss(STAND, 'grim')),
+    alignFeet(drawBoss(act({ sq: 0.955, aF: [-30, 28], aB: [36, 4] }), 'grim'))
   ];
 
-  // 3 ラッシュを受ける:顔をそらす
-  const h0 = pose((p) => {
-    p.neck = [45, 27]; p.head = [44, 25]; p.hip = [46, 57]; p.tilt = -0.3;
-    p.aF = { e: [42, 42], h: [50, 36] }; p.aB = { e: [58, 38], h: [66, 32] };
-    p.lB = { k: [55, 71], a: [60, 84], toe: 0.3 };
-  });
-  const h1 = pose((p) => {
-    p.neck = [44, 30]; p.head = [44, 28]; p.hip = [45, 58]; p.tilt = -0.2;
-    p.aF = { e: [34, 43], h: [33, 53] }; p.aB = { e: [60, 38], h: [70, 36] };
-    p.lF = { k: [40, 73], a: [37, 86] };
-  });
-  // 4 やられる:よろけて、ひざをつき、あおむけに倒れる
-  const d0 = pose((p) => {
-    p.neck = [44, 27]; p.head = [43, 25]; p.hip = [46, 57]; p.tilt = -0.35;
-    p.aF = { e: [36, 42], h: [33, 52] }; p.aB = { e: [58, 38], h: [66, 32] };
-    p.lB = { k: [55, 71], a: [60, 84], toe: 0.3 };
-  });
-  const d1 = pose((p) => {
-    p.hip = [44, 70]; p.neck = [48, 39]; p.head = [51, 37];
-    p.aF = { e: [42, 55], h: [46, 65] }; p.aB = { e: [61, 54], h: [64, 64] };
-    p.lF = { k: [55, 76], a: [52, 86] }; p.lB = { k: [48, 87], a: [36, 87], toe: -0.2 };
-  });
-  const d2 = pose((p) => {
-    p.aF = { e: [42, 38], h: [46, 29] }; p.aB = { e: [62, 34], h: [70, 30] };
-    p.lB = { k: [58, 70], a: [66, 80], toe: 0.6 };
-  });
-  const d3 = pose((p) => {
-    p.aF = { e: [42, 36], h: [40, 26] }; p.aB = { e: [60, 45], h: [62, 56] };
-    p.lF = { k: [58, 70], a: [50, 85] };
-  });
-  const [hit, defeat] = hitDefeatRows(drawBoss, [h0, h1], [d0, d1, d2, d3]);
+  // 2 暴れる:両こぶしを振り上げて伸び上がる → 体を沈めてたたきつける → なぎ払う → 足を踏み鳴らす
+  const rampage = [
+    drawBoss(act({ hip: [48, 53], lean: -10, sq: 1.03, tilt: -2, aF: [-122, 176], aB: [112, -178], lF: [36, 86], lB: [58, 86] }), 'shout'),
+    drawBoss(act({ hip: [35, 62], lean: 36, sq: 0.94, head: [3, 1], aF: [66, 44], aB: [60, 40], lF: [20, 86], lB: [52, 86] }), 'shout'),
+    drawBoss(act({ hip: [38, 57], lean: 12, aF: [-46, 10], aB: [84, 92], lF: [23, 86], lB: [55, 86] }), 'grin'),
+    drawBoss(act({ hip: [49, 53], lean: -8, aF: [-78, -164], aB: [76, 154], lF: [42, 86], lB: [66, 72, 10] }), 'shout')
+  ].map((g) => alignFeet(g));
+
+  // 3 ラッシュを受ける:のけぞる ⇔ 体を折る
+  const hit = [
+    drawBoss(act({ hip: [47, 55], lean: -16, tilt: -4, aF: [-48, -10], aB: [56, 100], lF: [39, 86], lB: [62, 85, -12] }), 'hurt'),
+    drawBoss(act({ hip: [44, 57], lean: 14, sq: 0.94, tilt: -2, aF: [-30, 30], aB: [58, 70], lF: [34, 86], lB: [59, 86] }), 'hurt')
+  ].map((g) => alignFeet(g));
+
+  // 4 やられる:よろける → ひざをつく → 後ろへ倒れる → あおむけでのびる
+  const defeat = [
+    alignFeet(drawBoss(act({ hip: [54, 55], lean: -22, tilt: -4, aF: [-46, -74], aB: [64, 118], lF: [46, 86], lB: [72, 80, -22] }), 'hurt')),
+    alignFeet(drawBoss(act({ hip: [42, 70], lean: 24, sq: 0.92, aF: [6, 22], aB: [36, 10], lF: [57, 86], lB: [27, 87, 60] }), 'hurt')),
+    drawBoss(act({ hip: [53, 56], lean: -62, up: true, head: [0, 2], aF: [-20, -56, 'open'], aB: [124, 152, 'open'], lF: [81, 72, -30], lB: [81, 52, -50] }), 'ko'),
+    alignFeet(drawBoss(act({ hip: [61, 62], lean: -90, up: true, head: [0, 7], aF: [62, 88, 'open'], aB: [104, 82, 'open'], lF: [82, 78, -50], lB: [84, 62, -40] }), 'ko'))
+  ];
   return [reveal, idle, rampage, hit, defeat];
 }

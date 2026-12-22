@@ -1324,7 +1324,7 @@ export class BossScene extends Phaser.Scene {
         for (let i = 0; i < 6; i++) throwDebris(this, tower.x, tower.y - 30, Phaser.Math.Between(-50, 30), Phaser.Math.Between(-10, 30), 460);
         this.countDefeatProp(kind, tower.x, tower.y - 52, 40, 174);
         // 目を回した星
-        const stars = this.add.sprite(x1 - 16, FEET_Y - 24, 'fx_stars', 0).setDepth(DEPTH_OF.fxTop);
+        const stars = this.add.sprite(x1 + 25, FEET_Y - 30, 'fx_stars', 0).setDepth(DEPTH_OF.fxTop);
         this.playAnim(stars, 'fx_stars', 'play');
       }
     });
@@ -1502,7 +1502,7 @@ export class BossScene extends Phaser.Scene {
           this.quake(3, 150);
           this.bossShadow.setPosition(x1, y1 + 1).setVisible(true).setDepth(DEPTH_OF.car + 0.9);
           // 目を回した星
-          const stars = this.add.sprite(x1 + 18, y1 - 22, 'fx_stars', 0).setDepth(DEPTH_OF.car + 2);
+          const stars = this.add.sprite(x1 + 30, y1 - 40, 'fx_stars', 0).setDepth(DEPTH_OF.car + 2);
           this.playAnim(stars, 'fx_stars', 'play');
         }
       });

@@ -172,7 +172,7 @@ const NB4: Pt[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 /**
  * 形 m のすぐ外の、前に塗ってあるドットを色 c で塗る(前に塗った物との境目の線)。
- * Painter.fill と、ボスの shade と shadeBall(bossKit.ts)で使う
+ * Painter.fill と paintTones、ボスの edgeLine(bossKit.ts)で使う
  */
 export function sepEdge(g: PixelGrid, m: Mask, c: string): void {
   const edge: Pt[] = [];
@@ -212,6 +212,25 @@ export function sprite(P: Painter, x: number, y: number, rows: string[], map: Re
   rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') m.set(x + i, y + j); });
   P.fill(m, OUTLINE, { sep: 'outline', flat: true });
   rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = map[r[i]]; if (c) P.px(x + i, y + j, c); } });
+}
+
+/** 段(0:明るい、1:ふつう、2:暗い) */
+export type Tone = 0 | 1 | 2;
+
+/**
+ * 形 m を、ドットごとの段(tone)で塗る。形に沿った影を、描く側で決めたいときに使う(人の絵 figure.ts)。
+ * sep: 前に塗った物との境目(FillOpts と同じ)。ぽつんと浮いた段はまわりにそろえる(keep を付けるとそのまま)
+ */
+export function paintTones(
+  P: Painter, m: Mask, ramp: Ramp, tone: (x: number, y: number) => Tone, o: { sep?: 'line' | 'outline' | 'none'; keep?: boolean } = {}
+): void {
+  const sep = o.sep ?? 'line';
+  if (sep === 'line') sepLine(P.g, m, ramp[2], P.body);
+  else if (sep === 'outline') sepEdge(P.g, m, OUTLINE);
+  const t = new Map<number, number>();
+  m.each((x, y) => t.set(y * m.w + x, tone(x, y)));
+  if (!o.keep) cleanTones(m, t);
+  m.each((x, y) => P.g.px(x, y, ramp[t.get(y * m.w + x)!]));
 }
 
 /** 塗った順に重ねていく絵。 */

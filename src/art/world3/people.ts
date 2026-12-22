@@ -5,11 +5,11 @@
 import { md, PixelGrid } from '../lib';
 import {
   type Build, HAND_R, type HairStyle, HAIR_SHORT, type Look, type Pose,
-  clonePose, drawPerson, moveUpper, shoulders
+  clonePose, drawPerson, moveUpper, onTorso, shoulders
 } from '../world/figure';
 import { HAIR, OUTLINE, SKIN, WHITE } from '../world/palette';
-import { Painter, type Pt, type Ramp, mix, rotateGrid, sprite } from '../world/pix';
-import { STAND, civRows, walkFrames, withFace } from '../world/poses';
+import { type Mask, Painter, type Pt, type Ramp, mix, rotateGrid, sprite } from '../world/pix';
+import { civRows, walkFrames, withFace } from '../world/poses';
 import { disguiseRows } from '../world/bossKit';
 import { GLITCH } from './palette';
 
@@ -34,6 +34,11 @@ interface P3 extends Pose {
 }
 const P = (p: Pose): P3 => p as P3;
 const tag = (p: Pose, extra: Partial<P3>): P3 => Object.assign(clonePose(p), extra) as P3;
+/** 胴の上だけに点を打つ(首のつけ根からの場所) */
+const dotOn = (Pn: Painter, pose: Pose, top: Mask) => (dx: number, dy: number, c: string): void => {
+  const [x, y] = onTorso(pose)(dx, dy);
+  if (top.has(x, y)) Pn.px(x, y, c);
+};
 
 // ---------------------------------------------------------------------
 // 宇宙人に共通の動き
@@ -55,19 +60,15 @@ function drawFlash(Pn: Painter, pose: P3, finger: string): void {
 /** 行6:空へ合図を送る(見上げる → 腕を上げる → 指の先が光る(当たり) → 光が消えかける) */
 export function signalRow(base: Pose): P3[] {
   const n = base.neck;
-  const s: Pt = [n[0] - 1, n[1] + 2.5];
-  const onHip = (p: Pose): Pose => { p.aB = { e: [p.neck[0] + 8, p.neck[1] + 9], h: [p.hip[0] + 5, p.hip[1] - 5] }; return p; };
-  const f0 = P(onHip(withFace(base, 'normal')));
-  f0.head = [base.head[0] + 1, base.head[1] - 1];
-  f0.aF = { e: [s[0] + 5, s[1] + 3], h: [s[0] + 8, s[1] - 3] };
-  const f1 = P(onHip(withFace(base, 'sly')));
-  f1.aF = { e: [s[0] + 7, s[1] - 4], h: [s[0] + 11, s[1] - 10] };
-  const b2 = moveUpper(base, 0, -1);
-  const f2 = tag(onHip(withFace(b2, 'grin')), { flash: 2 });
-  f2.aF = { e: [s[0] + 7, s[1] - 5], h: [s[0] + 11, s[1] - 12] };
-  f2.lB = { k: [base.hip[0] + 4, 46], a: [base.hip[0] + 5, 54], toe: 0.5 };
-  const f3 = tag(onHip(withFace(base, 'sly')), { flash: 1 });
-  f3.aF = { e: [s[0] + 7, s[1] - 4], h: [s[0] + 11, s[1] - 10] };
+  const onHip = (p: Pose): Pose => { p.aB = { e: [p.neck[0] + 14, p.neck[1] + 10], h: [p.hip[0] + 7, p.hip[1] - 3], hand: 'fist' }; return p; };
+  /** 手前の腕を、頭の後ろの上へ上げる(顔を隠さない) */
+  const raise = (p: P3, up: number): P3 => { p.aF = { e: [n[0] - 13, n[1] - up * 0.4], h: [n[0] - 10, Math.max(12, n[1] + 4 - up)], hand: 'fist' }; return p; };
+  const f0 = raise(P(onHip(withFace(base, 'normal'))), 5);
+  f0.head = [base.head[0] - 1, base.head[1] - 1];
+  const f1 = raise(P(onHip(withFace(base, 'sly'))), 14);
+  const f2 = raise(tag(onHip(withFace(moveUpper(base, 0, -1), 'grin')), { flash: 2 }), 16);
+  f2.lB = { k: [base.hip[0] + 7, 44], a: [base.hip[0] + 7, 53], toe: 0.4 };
+  const f3 = raise(tag(onHip(withFace(base, 'sly')), { flash: 1 }), 14);
   return [f0, f1, f2, f3];
 }
 
@@ -103,7 +104,7 @@ const FUR: Ramp = [md(7, 6, 2), md(7, 5, 1), md(5, 3, 1)];
 const CREAM: Ramp = [md(7, 7, 6), md(6, 6, 4), md(5, 4, 3)];
 const PINK = md(7, 4, 4);
 const BOW = md(6, 1, 2);
-const MASCOT_BUILD: Build = { sh: 9, wa: 8, arm: 3, thigh: 3.6, shin: 3.2, hem: 1, chest: 3 };
+const MASCOT_BUILD: Build = { sh: 6, ch: 7.4, wa: 8.2, hp: 7.6, arm: 3.2, thigh: 3.8, shin: 3.5, cuffR: 3.5, hem: 3, flare: -1, bust: 0.8, belly: 1.2, back: 0.6 };
 /** 頭の格子の中の、頭の真ん中と首の点 */
 const MH_CX = 8.5, MH_CY = 10, MH_NX = 8, MH_NY = 17;
 
@@ -142,18 +143,18 @@ function mascotHead(pose: P3, antenna: boolean): { g: PixelGrid; nx: number; ny:
 function mascotLook(antenna = false): Look {
   return {
     skin: FUR, hair: HAIR, hairStyle: { rows: [], top: 0 },
-    top: FUR, sleeve: 'none', bottom: FUR, legs: 'pants', shoes: CREAM, sole: CREAM[2],
+    top: FUR, sleeve: 'none', bottom: FUR, legs: 'pants', shoe: 'boot', shoes: CREAM, sole: CREAM[2], folds: 'none',
     build: MASCOT_BUILD, sweat: CREAM[0],
     customHead: (pose) => mascotHead(P(pose), antenna),
     torso(Pn, pose, top) {
       const n = pose.neck, p = pose.hip;
       const lean = (p[0] - n[0]) / Math.max(1, p[1] - n[1]);
       // おなかのクリーム色
-      const belly = Pn.mask().ellipse(n[0] + 3 + lean * 10, n[1] + 10, 4.5, 6).intersect(top);
+      const belly = Pn.mask().ellipse(n[0] + 2.5 + lean * 11, n[1] + 11.5, 5, 6.5).intersect(top);
       Pn.fill(belly, CREAM, { sep: 'none', hi: 0.4, lo: 0.8 });
       // 首の蝶ネクタイ
       // 首の前(右)に出す。手前の腕の肩に隠れないように、首の真ん中より右
-      const bx = Math.round(n[0] + 5), by = Math.round(n[1] + 1);
+      const bx = Math.round(n[0] + 3), by = Math.round(n[1] + 1);
       Pn.rect(bx - 2, by, 2, 3, BOW).rect(bx + 1, by, 2, 3, BOW).px(bx, by + 1, OUTLINE);
       Pn.px(bx - 2, by, PINK).px(bx + 1, by, PINK);
     },
@@ -179,10 +180,10 @@ function mascotLook(antenna = false): Look {
 const MASCOT_STAND: Pose = {
   head: [33, 21], face: 'normal',
   neck: [32, 21], hip: [32, 38],
-  aB: { e: [39, 29], h: [41, 35] },
-  aF: { e: [29, 29], h: [30, 36] },
-  lB: { k: [35, 48], a: [36, 56] },
-  lF: { k: [29, 48], a: [28, 56] }
+  aB: { e: [43, 31], h: [43, 36] },
+  aF: { e: [20, 31], h: [21, 37] },
+  lB: { k: [36, 48], a: [37, 56] },
+  lF: { k: [28, 48], a: [27, 56] }
 };
 
 function mascotSheets(): Pair {
@@ -191,8 +192,8 @@ function mascotSheets(): Pair {
   // 市民も宇宙人も:前が見えずに、両手で手さぐりしてふらつく(頭が左右に傾く)
   const grope = (p: Pose, dx: number): Pose => {
     const q = clonePose(p);
-    q.aF = { e: [q.neck[0] + 4, q.neck[1] + 7], h: [q.neck[0] + 10 + dx, q.neck[1] + 6] };
-    q.aB = { e: [q.neck[0] + 9, q.neck[1] + 6], h: [q.neck[0] + 14 + dx, q.neck[1] + 4] };
+    q.aF = { e: [q.neck[0] - 4, q.neck[1] + 14], h: [q.neck[0] + 9 + dx, q.neck[1] + 9] };
+    q.aB = { e: [q.neck[0] + 10, q.neck[1] + 11], h: [q.neck[0] + 17 + dx, q.neck[1] + 5] };
     return q;
   };
   const f0 = tag(grope(moveUpper(base, -2, 0), 0), { spin: -0.2 });
@@ -216,7 +217,16 @@ function mascotSheets(): Pair {
 const APRON: Ramp = [md(3, 4, 6), md(2, 3, 5), md(1, 2, 3)];
 const SHIRT: Ramp = [WHITE[0], WHITE[0], WHITE[2]];
 const TAG_BAND = md(7, 4, 1);
-const CLERK_BUILD: Build = { sh: 7.5, wa: 6, arm: 2.2, thigh: 2.9, shin: 2.4, hem: 1, chest: 1, tall: 1.03 };
+const CLERK_BUILD: Build = { sh: 6, ch: 6, wa: 5.4, hp: 5.8, arm: 2.3, thigh: 2.7, shin: 2.2, cuffR: 2.4, hem: 4, flare: 0.6, bust: 0.4, back: 1, tall: 1.03 };
+/** 疲れた店員:肩が落ち、首が前へ出て、腕をだらりと垂らし、ひざがゆるむ */
+const CLERK_STAND: Pose = {
+  head: [35, 20], face: 'normal',
+  neck: [32, 21], hip: [31, 38],
+  aF: { e: [25, 32], h: [27, 39] },
+  aB: { e: [40, 32], h: [41, 39] },
+  lF: { k: [30, 47], a: [28, 56] },
+  lB: { k: [38, 46], a: [36, 56] }
+};
 /** 寝ぐせの立った短い髪 */
 const HAIR_BED: HairStyle = {
   top: 2, ear: true,
@@ -282,7 +292,7 @@ function thirdEye(g: PixelGrid, k: number, y: (r: number) => number): void {
 function nameTag(Pn: Painter, pose: Pose, flip: boolean): void {
   const n = pose.neck;
   const lean = (pose.hip[0] - n[0]) / Math.max(1, pose.hip[1] - n[1]);
-  const x = Math.round(n[0] + 4 + lean * 5), y = Math.round(n[1] + 4);
+  const x = Math.round(n[0] + 2 + lean * 5), y = Math.round(n[1] + 6);
   // ふつうは上に帯、左上に顔写真、右下に名前の線。逆さはこれを180度回した形
   const rows = flip ? ['ggww', 'wwwo', 'bbbb'] : ['bbbb', 'owww', 'wwgg'];
   sprite(Pn, x, y, rows, { b: TAG_BAND, w: WHITE[0], g: WHITE[2], o: OUTLINE });
@@ -291,21 +301,24 @@ function nameTag(Pn: Painter, pose: Pose, flip: boolean): void {
 function clerkLook(flipTag = false): Look {
   return {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_BED,
-    top: SHIRT, sleeve: 'rolled', bottom: [APRON[2], OUTLINE, OUTLINE], legs: 'pants', shoes: [HAIR[1], OUTLINE, OUTLINE], sole: OUTLINE,
+    top: SHIRT, sleeve: 'rolled', bottom: [APRON[2], APRON[2], md(1, 1, 2)], legs: 'pants', shoes: [SKIN[2], HAIR[1], OUTLINE], sole: OUTLINE, folds: 'none',
     build: CLERK_BUILD,
     headExtra(g, pose) { clerkEyes(g, P(pose), HAIR_BED.top); },
     torso(Pn, pose, top) {
-      const n = pose.neck, p = pose.hip;
-      const lean = (p[0] - n[0]) / Math.max(1, p[1] - n[1]);
-      // エプロン(胸から下)
-      const apron = Pn.mask();
-      top.each((x, y) => { if (y >= n[1] + 3 && x >= Math.round(n[0] - 4 + lean * (y - n[1]))) apron.set(x, y); });
-      Pn.fill(apron, APRON, { sep: 'none', hi: 0.3, lo: 0.7 });
+      const on = dotOn(Pn, pose, top), T = onTorso(pose), n = pose.neck;
+      // エプロン:胸あては前だけ、腰から下は巻いてある
+      const bib = (x: number, y: number): boolean => { const dy = y - n[1], [ox] = T(0, dy); return dy >= 4 && (dy >= 11 ? true : x >= ox - 3 && x <= ox + 6); };
+      top.each((x, y) => {
+        if (!bib(x, y)) return;
+        const c = Pn.g.get(x, y), [ox] = T(0, y - n[1]);
+        Pn.px(x, y, y === n[1] + 11 || x > ox + 4 ? APRON[2] : c === WHITE[0] && x < ox + 1 && y < n[1] + 9 ? APRON[0] : x < ox - 3 ? APRON[0] : APRON[1]);
+      });
       // えりと、エプロンのひも
-      Pn.px(Math.round(n[0] + 1), n[1], WHITE[0]).px(Math.round(n[0] + 3), n[1], WHITE[0]);
-      for (let dy = 0; dy <= 3; dy++) Pn.px(Math.round(n[0] - 3 + lean * dy), n[1] + dy, APRON[2]);
+      on(0, 0, WHITE[0]); on(0, 1, WHITE[0]); on(4, 1, WHITE[0]); on(1, 2, WHITE[2]); on(3, 2, WHITE[2]);
+      for (let dy = 1; dy <= 3; dy++) { on(-2, dy, APRON[1]); on(5, dy, APRON[2]); }
       // 前のポケット
-      for (let dx = 0; dx <= 5; dx++) Pn.px(Math.round(n[0] + dx + lean * 12), n[1] + 12, APRON[2]);
+      for (let dx = -1; dx <= 4; dx++) on(dx, 14, APRON[2]);
+      on(-1, 15, APRON[2]); on(-1, 16, APRON[2]);
       nameTag(Pn, pose, flipTag);
     }
   };
@@ -313,14 +326,14 @@ function clerkLook(flipTag = false): Look {
 
 function clerkSheets(): Pair {
   const look = withSignal(clerkLook(), SKIN[0]);
-  const base = STAND;
+  const base = CLERK_STAND;
   // 市民も宇宙人も:かくっと船をこぐ(まぶたが重い → 首が落ちる → さらに落ちる → はっと起きる)
   const f0 = withFace(base, 'shut', { down: true });
   const f1 = withFace(moveUpper(base, 1, 1), 'shut', { down: true });
-  f1.head = [36, 21];
+  f1.head = [37, 22];
   const f2 = withFace(moveUpper(base, 1, 2), 'shut', { down: true });
-  f2.head = [38, 24]; f2.neck = [34, 21];
-  f2.aF = { e: [32, 31], h: [35, 38] };
+  f2.head = [39, 24]; f2.neck = [34, 22];
+  f2.aF = { e: [28, 34], h: [31, 41] };
   const f3 = withFace(moveUpper(base, 0, -1), 'surprised');
   const civSort = [f0, f1, f2, f3];
   // くずれ:まばたきが横に閉じる。体はまぶたの重いコマのまま
@@ -336,7 +349,16 @@ function clerkSheets(): Pair {
 const JACKET: Ramp = [md(7, 3, 2), md(6, 1, 1), md(4, 0, 1)];
 const TRACK: Ramp = [md(2, 2, 3), md(1, 1, 2), md(1, 1, 2)];
 const KICKS: Ramp = [WHITE[0], WHITE[0], WHITE[2]];
-const DANCER_BUILD: Build = { sh: 7.5, wa: 5.5, arm: 2.2, thigh: 2.8, shin: 2.3, hem: 0, chest: 1, tall: 0.98 };
+const DANCER_BUILD: Build = { sh: 6.2, ch: 6, wa: 5.2, hp: 5.6, arm: 2.5, thigh: 2.9, shin: 2.4, cuffR: 2.6, hem: 0, flare: 0.6, bust: 0.6, tall: 0.98 };
+/** 踊る前の学生:足を広く開いてひざをゆるめ、ひじを曲げて構える */
+export const DANCER_STAND: Pose = {
+  head: [34, 19], face: 'normal',
+  neck: [32, 20], hip: [32, 38],
+  aF: { e: [19, 30], h: [25, 35], hand: 'fist' },
+  aB: { e: [46, 31], h: [46, 24], hand: 'fist' },
+  lF: { k: [25, 46], a: [26, 56] },
+  lB: { k: [40, 46], a: [39, 56] }
+};
 
 /** 後ろ向きにかぶった帽子(つばが後ろ) */
 function backwardsCap(g: PixelGrid): void {
@@ -357,7 +379,7 @@ function backwardsCap(g: PixelGrid): void {
 
 /** 腕のつけねの黄緑の継ぎ目(腕がのびるくずれ) */
 function armSeam(Pn: Painter, pose: Pose): void {
-  const { sF } = shoulders(pose);
+  const { sF } = shoulders(pose, DANCER_BUILD);
   const e = pose.aF.e;
   const m = mix(sF, e, 0.4);
   const dx = e[0] - sF[0], dy = e[1] - sF[1], L = Math.hypot(dx, dy) || 1;
@@ -389,7 +411,7 @@ function thirdArm(Pn: Painter, pose: Pose, k: number): void {
  * 肩から袖口まで、腕の真ん中に1本通す。袖の赤の上だけを塗る(手と袖口は塗らない)
  */
 function sleeveStripe(Pn: Painter, pose: Pose): void {
-  const { sF } = shoulders(pose);
+  const { sF } = shoulders(pose, DANCER_BUILD);
   const a = pose.aF;
   const dx = a.h[0] - a.e[0], dy = a.h[1] - a.e[1], L = Math.hypot(dx, dy) || 1;
   const wrist: Pt = [a.h[0] - (dx / L) * 3, a.h[1] - (dy / L) * 3];
@@ -415,23 +437,24 @@ function sleeveStripe(Pn: Painter, pose: Pose): void {
 export function dancerLook(thinArm = false): Look {
   return {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_SHORT,
-    top: JACKET, sleeve: 'long', bottom: TRACK, legs: 'pants', shoes: KICKS, sole: JACKET[2],
+    top: JACKET, sleeve: 'long', bottom: TRACK, legs: 'pants', faceShape: 'soft', shoe: 'sneaker', shoes: KICKS, sole: JACKET[2],
     build: thinArm ? { ...DANCER_BUILD, arm: 1.6 } : DANCER_BUILD, cuff: WHITE[0],
     headExtra(g) { backwardsCap(g); },
-    torso(Pn, pose) {
-      const n = pose.neck, p = pose.hip;
-      const lean = (p[0] - n[0]) / Math.max(1, p[1] - n[1]);
-      const X = (dx: number, dy: number) => Math.round(n[0] + dx + lean * dy);
-      // 前のファスナーと白いえり
-      for (let dy = 1; dy <= 16; dy++) Pn.px(X(3, dy), n[1] + dy, dy === 1 ? WHITE[0] : JACKET[2]);
-      Pn.px(X(2, 0), n[1], WHITE[0]).px(X(4, 0), n[1], WHITE[0]);
-      // 肩の白い線
-      Pn.px(X(-5, 2), n[1] + 2, WHITE[0]).px(X(-4, 1), n[1] + 1, WHITE[0]);
+    torso(Pn, pose, top) {
+      const on = dotOn(Pn, pose, top);
+      // 立てた白いえりと、前のファスナー
+      for (const dx of [-1, 0, 1, 3, 4]) on(dx, 0, WHITE[0]);
+      on(1, 1, WHITE[0]); on(3, 1, WHITE[0]);
+      for (let dy = 1; dy <= 18; dy++) on(2, dy, JACKET[2]);
+      on(2, 3, WHITE[0]);
+      // すそのゴム
+      top.each((x, y) => { if (y >= pose.hip[1] - 1) Pn.px(x, y, JACKET[2]); });
     },
     front(Pn, pose) {
       sleeveStripe(Pn, pose);
       // ジャージの脚の白い線
-      Pn.line(R([pose.hip[0] - 1, pose.hip[1] + 0.5]), R([pose.lF.k[0] + 1, pose.lF.k[1]]), WHITE[0]);
+      const hipL: Pt = [pose.hip[0] - 4, pose.hip[1] + 2], { k, a } = pose.lF;
+      Pn.line(R(hipL), R([k[0] - 0.6, k[1]]), WHITE[0]).line(R([k[0] - 0.6, k[1]]), R([a[0] - 0.6, a[1] - 2]), WHITE[0]);
       if (P(pose).glitch !== undefined) armSeam(Pn, pose);
       const a3 = P(pose).alt;
       if (a3 !== undefined) thirdArm(Pn, pose, a3);
@@ -441,27 +464,27 @@ export function dancerLook(thinArm = false): Look {
 
 function dancerSheets(): Pair {
   const look = withSignal(dancerLook(), SKIN[0]);
-  const base = STAND;
+  const base = DANCER_STAND;
   const n = base.neck;
   // 市民も宇宙人も:カクカク踊る(ひじを直角に曲げたロボットの形を、1コマずつ切りかえる)
   const f0 = withFace(base, 'normal');
-  // 手前の腕は前へ出して、手首から先を下へ曲げる(顔を隠さない)
-  f0.aF = { e: [n[0] + 6, n[1] + 3], h: [n[0] + 6, n[1] + 10] };
-  f0.aB = { e: [n[0] + 8, n[1] + 9], h: [n[0] + 14, n[1] + 9] };
+  // 両ひじを横に張り、ひじから先を上か下へ直角に曲げる(顔を隠さない)
+  f0.aF = { e: [n[0] - 13, n[1] + 7], h: [n[0] - 12, n[1] + 15], hand: 'fist' };
+  f0.aB = { e: [n[0] + 14, n[1] + 6], h: [n[0] + 14, n[1] - 3], hand: 'fist' };
   const f1 = withFace(moveUpper(base, 1, 0), 'shut');
-  f1.aF = { e: [n[0] + 6, n[1] + 3], h: [n[0] + 13, n[1] + 3] };
-  f1.aB = { e: [n[0] + 9, n[1] + 3], h: [n[0] + 9, n[1] - 4] };
+  f1.aF = { e: [n[0] - 13, n[1] + 6], h: [n[0] - 12, n[1] - 3], hand: 'fist' };
+  f1.aB = { e: [n[0] + 14, n[1] + 7], h: [n[0] + 14, n[1] + 15], hand: 'fist' };
   const f2 = withFace(base, 'normal');
-  f2.aF = { e: [n[0] - 1, n[1] + 10], h: [n[0] + 6, n[1] + 10] };
-  f2.aB = { e: [n[0] + 9, n[1] + 3], h: [n[0] + 14, n[1] + 3] };
-  f2.lF = { k: [30, 46], a: [30, 55], toe: 0 };
+  f2.aF = { e: [n[0] - 11, n[1] + 11], h: [n[0] - 1, n[1] + 12], hand: 'fist' };
+  f2.aB = { e: [n[0] + 11, n[1] + 11], h: [n[0] + 19, n[1] + 9], hand: 'fist' };
+  f2.lF = { k: [27, 45], a: [28, 53], toe: 0.7 };
   const f3 = withFace(moveUpper(base, 0, 1), 'grin');
-  f3.aF = { e: [n[0] + 5, n[1] + 4], h: [n[0] + 5, n[1] + 11] };
-  f3.aB = { e: [n[0] + 8, n[1] + 4], h: [n[0] + 8, n[1] - 3] };
+  f3.aF = { e: [n[0] - 13, n[1] + 8], h: [n[0] - 12, n[1] + 16], hand: 'fist' };
+  f3.aB = { e: [n[0] + 14, n[1] + 8], h: [n[0] + 14, n[1] - 1], hand: 'fist' };
   const civSort = [f0, f1, f2, f3];
   // くずれ:手前の腕がのびて戻る(つけねに黄緑の継ぎ目。のびた腕は細くなる)
   const thin = withSignal(dancerLook(true), SKIN[0]);
-  const reach = (e: Pt, h: Pt, k: number) => { const q = tag(f1, { glitch: k }); q.aF = { e, h }; return q; };
+  const reach = (e: Pt, h: Pt, k: number) => { const q = tag(f1, { glitch: k }); q.aF = { e, h, loose: k === 1 || k === 2 }; return q; };
   const glitch = [
     drawPerson(thin, reach([n[0] + 8, n[1] + 3], [n[0] + 17, n[1] + 3], 0)),
     drawPerson(thin, reach([n[0] + 14, n[1] + 3], [n[0] + 29, n[1] + 3], 1)),
@@ -479,7 +502,16 @@ function dancerSheets(): Pair {
 const CARDI: Ramp = [md(6, 5, 2), md(5, 4, 1), md(3, 2, 1)];
 const SLACKS: Ramp = [md(4, 4, 4), md(3, 3, 4), md(2, 2, 3)];
 const LEATHER: Ramp = [SKIN[2], HAIR[1], OUTLINE];
-const UNCLE_BUILD: Build = { sh: 8, wa: 7.5, arm: 2.4, thigh: 3.1, shin: 2.5, hem: 1, chest: 3, tall: 0.97 };
+const UNCLE_BUILD: Build = { sh: 6.4, ch: 6.8, wa: 7, hp: 6.8, arm: 2.6, thigh: 3, shin: 2.4, cuffR: 2.6, hem: 1, flare: 0, bust: 1.4, belly: 2.6, tall: 0.97 };
+/** 太ったおじさん:おなかの重さで後ろへ反り、つま先を開いて立つ */
+const UNCLE_STAND: Pose = {
+  head: [32, 18], face: 'normal',
+  neck: [31, 19], hip: [32, 37],
+  aF: { e: [20, 29], h: [22, 36] },
+  aB: { e: [44, 28], h: [44, 34] },
+  lF: { k: [28, 47], a: [27, 56] },
+  lB: { k: [37, 47], a: [37, 56] }
+};
 /** 頭のてっぺんがうすい髪(横と後ろだけ) */
 const HAIR_THIN: HairStyle = {
   top: 0, ear: true,
@@ -489,7 +521,7 @@ const HAIR_THIN: HairStyle = {
 function uncleLook(pointyEar = false): Look {
   return {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_THIN,
-    top: CARDI, sleeve: 'long', bottom: SLACKS, legs: 'pants', shoes: LEATHER, sole: OUTLINE,
+    top: CARDI, sleeve: 'long', bottom: SLACKS, legs: 'pants', faceShape: 'round', shoes: LEATHER, folds: 'none',
     build: UNCLE_BUILD,
     headExtra(g, pose) {
       const d = pose.down ? 1 : 0;
@@ -498,24 +530,38 @@ function uncleLook(pointyEar = false): Look {
       // 頭のつや(左上に2ドット)
       g.px(5, 1, WHITE[0]).px(6, 1, WHITE[0]);
       if (pointyEar) {
-        // 親玉:耳の先が上へとがっている
-        g.px(5, 3, SKIN[1]).px(4, 3, SKIN[0]).px(4, 2, SKIN[1]).px(3, 1, SKIN[1]).px(4, 4, SKIN[1]);
+        // 親玉:耳の先が後ろの上へとがり、頭の形からはみ出す(ふちの線で髪と分ける)
+        const ear = [
+          '.......',
+          's......',
+          'ssoo...',
+          'osmmo..',
+          '.osmmd.',
+          '.hosmd.',
+          '.hhomd.'
+        ];
+        const c: Record<string, string> = { o: OUTLINE, s: SKIN[0], m: SKIN[1], d: SKIN[2], h: HAIR[1] };
+        ear.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (c[r[x]]) g.px(x, y, c[r[x]]); });
       }
     },
-    torso(Pn, pose) {
-      const n = pose.neck, p = pose.hip;
-      const lean = (p[0] - n[0]) / Math.max(1, p[1] - n[1]);
-      const X = (dx: number, dy: number) => Math.round(n[0] + dx + lean * dy);
+    torso(Pn, pose, top) {
+      const n = pose.neck, on = dotOn(Pn, pose, top);
+      const X = (dx: number, dy: number): number => onTorso(pose)(dx, dy)[0];
+      /** 前の合わせの線。おなかのふくらみに沿って右へ曲がる */
+      const front = (dy: number): number => 2 + Math.round(Math.sin(Math.min(1, dy / 18) * Math.PI) * 2.2);
       // ポロシャツの白いえりと、カーディガンの前の合わせとボタン
-      Pn.px(X(1, 0), n[1], WHITE[0]).px(X(2, 1), n[1] + 1, WHITE[0]).px(X(4, 0), n[1], WHITE[0]).px(X(3, 1), n[1] + 1, SLACKS[0]);
-      for (let dy = 2; dy <= 17; dy++) Pn.px(X(3, dy), n[1] + dy, CARDI[2]);
-      for (const dy of [5, 9, 13]) Pn.px(X(4, dy), n[1] + dy, WHITE[0]);
+      for (let dy = 0; dy <= 4; dy++) for (let dx = 2 - Math.round((5 - dy) * 0.5); dx <= 2 + Math.round((5 - dy) * 0.5); dx++) on(dx, dy, WHITE[0]);
+      on(2, 1, SLACKS[0]); on(2, 2, SLACKS[0]);
+      for (let dy = 5; dy <= 18; dy++) on(front(dy), dy, CARDI[2]);
+      for (const dy of [6, 10, 14]) on(front(dy) + 1, dy, WHITE[0]);
+      // すそのゴム
+      top.each((x, y) => { if (y >= pose.hip[1]) Pn.px(x, y, CARDI[2]); });
       // くずれの2つ目:おなかの前の合わせが、ぱかっと開いて黄緑に光る
       const k = P(pose).alt;
       if (k !== undefined) {
         const half = [0, 1, 2, 0][k];
         const [y0, y1] = k === 3 ? [7, 13] : [5, 15];
-        const cx = X(3, 10);
+        const cx = X(4, 10);
         for (let dy = y0 - 1; dy <= y1 + 1; dy++) { Pn.px(cx - half - 1, n[1] + dy, OUTLINE).px(cx + half + 1, n[1] + dy, OUTLINE); }
         glowRect(Pn, cx - half, cx + half, n[1] + y0, n[1] + y1);
       }
@@ -565,12 +611,12 @@ function flicker(g: PixelGrid, k: number): PixelGrid {
 
 function uncleSheets(): Pair {
   const look = withSignal(uncleLook(), SKIN[0]);
-  const withBag = (p: Pose): Pose => { const q = clonePose(p); q.aB = { e: [q.neck[0] + 7, q.neck[1] + 9], h: [q.neck[0] + 9, q.neck[1] + 15] }; return q; };
-  const base = withBag(STAND);
+  const withBag = (p: Pose): Pose => { const q = clonePose(p); q.aB = { e: [q.neck[0] + 7, q.neck[1] + 9], h: [q.neck[0] + 13, q.neck[1] + 14] }; return q; };
+  const base = withBag(UNCLE_STAND);
   // 市民も宇宙人も:腰をさする(少し前かがみで、手前の手を腰の後ろで上下させる)
   const rub = (p: Pose, up: number): Pose => {
     const q = clonePose(p);
-    q.aF = { e: [q.neck[0] - 6, q.neck[1] + 9], h: [q.hip[0] - 7, q.hip[1] - 4 - up] };
+    q.aF = { e: [q.neck[0] - 14, q.neck[1] + 8], h: [q.hip[0] - 7, q.hip[1] - 3 - up] };
     return q;
   };
   const civSort = [
@@ -614,7 +660,7 @@ export function buildPeople3(skip: Set<string>): Record<string, PixelGrid[][]> {
   if (need('uncle_civ', 'uncle_bad', 'boss3_disguise_uncle')) {
     const s = uncleSheets();
     out.uncle_civ = s.civ; out.uncle_bad = s.bad; out.uncle_bad_hatch = s.alt;
-    const withBag = (p: Pose): Pose => { const q = clonePose(p); q.aB = { e: [q.neck[0] + 7, q.neck[1] + 9], h: [q.neck[0] + 9, q.neck[1] + 15] }; return q; };
+    const withBag = (p: Pose): Pose => { const q = clonePose(p); q.aB = { e: [q.neck[0] + 7, q.neck[1] + 9], h: [q.neck[0] + 13, q.neck[1] + 14] }; return q; };
     out.boss3_disguise_uncle = disguise(uncleLook(true), s.base, s.civSort, 1.1, walkFrames(s.base).map(withBag));
   }
   return out;

@@ -4,12 +4,12 @@
 import { md, type PixelGrid } from '../lib';
 import { KEY_ACCESSORY } from '../sheets';
 import {
-  type Build, type HairStyle, HAIR_SHORT, type Look, type Pose,
-  clonePose, drawPerson, moveUpper, shoulders
+  type Build, type HairStyle, HAIR_CROP, type Look, type Pose,
+  clonePose, drawPerson, moveUpper, onTorso, shoulders
 } from '../world/figure';
 import { GOLD, HAIR, OUTLINE, SKIN, WHITE } from '../world/palette';
-import { type Painter, type Pt, type Ramp } from '../world/pix';
-import { STAND, civRows, withFace } from '../world/poses';
+import { type Mask, type Painter, type Pt, type Ramp } from '../world/pix';
+import { armDown, civRows, walkFrames, withFace } from '../world/poses';
 import { disguiseRows } from '../world/bossKit';
 
 const KEY = KEY_ACCESSORY;
@@ -30,6 +30,11 @@ export interface P2 extends Pose {
 }
 const P = (p: Pose): P2 => p as P2;
 const tag = (p: Pose, extra: Partial<P2>): P2 => Object.assign(clonePose(p), extra) as P2;
+/** 胴の上だけに点を打つ(首のつけ根からの場所) */
+const dotOn = (Pn: Painter, pose: Pose, top: Mask) => (dx: number, dy: number, c: string): void => {
+  const [x, y] = onTorso(pose)(dx, dy);
+  if (top.has(x, y)) Pn.px(x, y, c);
+};
 
 /** ギャングの6行。仕分けの行(2)だけが市民とちがうので、ほかの行は市民の絵を使い回す */
 function badRows(look: Look, civ: PixelGrid[][], badSort: Pose[]): PixelGrid[][] {
@@ -133,8 +138,7 @@ function finish(Pn: Painter, pose: Pose): void {
  * まわりに塗り替えない暗いふち(紺)をつける
  */
 function drawArmband(Pn: Painter, pose: Pose, look: Look): void {
-  const k = look.build.scale ?? 1;
-  const { sF } = shoulders(pose, k);
+  const { sF } = shoulders(pose, look.build);
   const e = pose.aF.e;
   const dx = e[0] - sF[0], dy = e[1] - sF[1], L = Math.hypot(dx, dy) || 1;
   const ux = dx / L, uy = dy / L;
@@ -171,8 +175,7 @@ function drawArmband(Pn: Painter, pose: Pose, look: Look): void {
  * 肩から少し腕の方へずらし、腕の向きに合わせて置く
  */
 function drawEpaulette(Pn: Painter, pose: Pose, look: Look): void {
-  const k = look.build.scale ?? 1;
-  const { sF } = shoulders(pose, k);
+  const { sF } = shoulders(pose, look.build);
   const e = pose.aF.e;
   const dx = e[0] - sF[0], dy = e[1] - sF[1], L = Math.hypot(dx, dy) || 1;
   const c: Pt = [sF[0] + (dx / L) * 0.5, sF[1] + (dy / L) * 0.5 - 1.2];
@@ -249,15 +252,16 @@ export function whistleRow(base: Pose): P2[] {
   const b1 = moveUpper(base, -1, 0);
   const m1 = mouthAt(b1);
   const f1 = tag(withFace(b1, 'shut'), { gest: 'whistle', mouth: 'whistle' });
-  f1.aF = { e: [b1.neck[0] + 8, b1.neck[1] + 7], h: [m1[0], m1[1] + 1] };
+  f1.aF = { e: [b1.neck[0] - 3, b1.neck[1] + 14], h: [m1[0], m1[1] + 1] };
   const b2 = moveUpper(base, 1, -1);
   const m2 = mouthAt(b2);
   const f2 = tag(withFace(b2, 'shut'), { gest: 'whistle', mouth: 'whistle', waves: 2 });
-  f2.aF = { e: [b2.neck[0] + 8, b2.neck[1] + 7], h: [m2[0], m2[1] + 1] };
-  f2.aB = { e: [b2.neck[0] + 8, b2.neck[1] - 3], h: [b2.neck[0] + 10, b2.neck[1] - 10] };
+  f2.aF = { e: [b2.neck[0] - 3, b2.neck[1] + 14], h: [m2[0], m2[1] + 1] };
+  // 手まねきする奥の手は、口笛の線の下で、腕が肩からつながって見える所に出す
+  f2.aB = { e: [b2.neck[0] + 12, b2.neck[1] + 13], h: [b2.neck[0] + 19, b2.neck[1] + 7], hand: 'open' };
   const f3 = tag(withFace(b2, 'sly'), { gest: 'whistle', mouth: 'whistle', waves: 1 });
-  f3.aF = { e: [b2.neck[0] + 8, b2.neck[1] + 7], h: [m2[0], m2[1] + 1] };
-  f3.aB = { e: [b2.neck[0] + 9, b2.neck[1] - 2], h: [b2.neck[0] + 13, b2.neck[1] - 6] };
+  f3.aF = { e: [b2.neck[0] - 3, b2.neck[1] + 14], h: [m2[0], m2[1] + 1] };
+  f3.aB = { e: [b2.neck[0] + 13, b2.neck[1] + 12], h: [b2.neck[0] + 15, b2.neck[1] + 4], hand: 'fist' };
   f3.lB = { k: [base.hip[0] + 4, 46], a: [base.hip[0] + 5, 54], toe: 0.5 };
   return [P(f0), f1, f2, f3];
 }
@@ -267,7 +271,16 @@ export function whistleRow(base: Pose): P2[] {
 // ---------------------------------------------------------------------
 const G_SHIRT: Ramp = [md(5, 6, 7), md(4, 5, 6), md(2, 3, 5)];
 const NAVY: Ramp = [md(2, 2, 4), md(1, 1, 3), md(1, 1, 2)];
-const GUARD_BUILD: Build = { sh: 8, wa: 6.5, arm: 2.4, thigh: 3.1, shin: 2.5, hem: 0, chest: 1.5, tall: 1.04 };
+const GUARD_BUILD: Build = { sh: 7.2, ch: 7, wa: 5.6, hp: 5.8, arm: 2.6, thigh: 2.9, shin: 2.4, cuffR: 2.5, hem: 0, flare: 0, bust: 1.4, tall: 1.01 };
+/** 姿勢の良い警備員:胸を張り、足を肩幅に開いて、手前の手をベルトに当てる */
+const GUARD_STAND: Pose = {
+  head: [33, 18], face: 'normal',
+  neck: [32, 19], hip: [32, 37],
+  aF: { e: [18, 29], h: [25, 35], hand: 'fist' },
+  aB: { e: [42, 30], h: [42, 37] },
+  lF: { k: [27, 47], a: [26, 56] },
+  lB: { k: [38, 47], a: [38, 56] }
+};
 /** 帽子の下からのぞく後ろ髪だけ */
 const HAIR_UNDER_CAP: HairStyle = {
   top: 2, ear: true,
@@ -299,31 +312,29 @@ function guardCap(g: PixelGrid): void {
 function guardLook(extra: Partial<Look> = {}, headMore?: (g: PixelGrid, p: Pose) => void, item: GuardItem = 'armband'): Look {
   const look: Look = {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_UNDER_CAP,
-    top: G_SHIRT, sleeve: 'long', bottom: NAVY, legs: 'pants', shoes: [NAVY[2], OUTLINE, OUTLINE], sole: OUTLINE,
+    top: G_SHIRT, sleeve: 'long', bottom: NAVY, legs: 'pants', shoe: 'boot', shoes: [NAVY[1], NAVY[2], OUTLINE], sole: OUTLINE, folds: 'crisp',
     build: GUARD_BUILD,
     headExtra(g, pose) {
       guardCap(g);
       mouthExtra(g, P(pose), HAIR_UNDER_CAP.top);
       headMore?.(g, pose);
     },
-    torso(Pn, pose) {
-      const n = pose.neck, p = pose.hip;
-      const lean = (p[0] - n[0]) / Math.max(1, p[1] - n[1]);
-      const X = (dx: number, dy: number) => Math.round(n[0] + dx + lean * dy);
+    torso(Pn, pose, top) {
+      const on = dotOn(Pn, pose, top);
+      const H = pose.hip[1] - pose.neck[1];
       // えりとネクタイ
-      Pn.px(X(2, 0), n[1], G_SHIRT[0]).px(X(4, 0), n[1], G_SHIRT[0]).px(X(2, 1), n[1] + 1, G_SHIRT[2]);
-      for (let dy = 0; dy <= 8; dy++) Pn.px(X(3, dy), n[1] + dy, NAVY[dy === 0 ? 2 : 1]);
-      Pn.px(X(4, 7), n[1] + 7, NAVY[2]);
-      // 胸のバッジと、ポケット
-      Pn.px(X(-1, 5), n[1] + 5, GOLD[0]).px(X(0, 5), n[1] + 5, GOLD[1]).px(X(-1, 6), n[1] + 6, GOLD[1]).px(X(0, 6), n[1] + 6, GOLD[1]);
-      for (let dx = 5; dx <= 7; dx++) Pn.px(X(dx, 6), n[1] + 6, G_SHIRT[2]);
-      // 肩章
-      Pn.px(X(-5, 1), n[1] + 1, NAVY[1]).px(X(-4, 1), n[1] + 1, NAVY[1]).px(X(-3, 1), n[1] + 1, NAVY[1]);
+      on(0, 0, G_SHIRT[0]); on(0, 1, G_SHIRT[0]); on(1, 1, G_SHIRT[0]); on(4, 0, G_SHIRT[0]); on(4, 1, G_SHIRT[0]); on(5, 1, G_SHIRT[0]);
+      on(0, 2, G_SHIRT[2]); on(1, 2, G_SHIRT[2]); on(4, 2, G_SHIRT[2]); on(5, 2, G_SHIRT[2]);
+      for (let dy = 0; dy <= 10; dy++) on(2, dy, NAVY[dy === 1 ? 2 : 0]);
+      for (let dy = 3; dy <= 9; dy++) on(3, dy, NAVY[1]);
+      on(2, 11, NAVY[1]);
+      // 胸のバッジと、ふたのあるポケット
+      on(-2, 6, GOLD[0]); on(-1, 6, GOLD[1]); on(-2, 7, GOLD[1]); on(-1, 7, GOLD[1]);
+      for (let dx = 5; dx <= 7; dx++) on(dx, 6, G_SHIRT[1]);
+      on(5, 7, OUTLINE); on(6, 7, OUTLINE);
       // ベルトとバックル
-      for (let x = -7; x <= 7; x++) {
-        const c = Pn.g.get(Math.round(p[0] + x), Math.round(p[1] - 3));
-        if (c && c !== OUTLINE) Pn.px(p[0] + x, p[1] - 3, x === 2 || x === 3 ? GOLD[1] : OUTLINE);
-      }
+      top.each((x, y) => { if (y >= pose.hip[1] - 2 && y <= pose.hip[1]) Pn.px(x, y, y === pose.hip[1] - 2 ? NAVY[2] : OUTLINE); });
+      for (const dx of [1, 2, 3]) { on(dx, H - 2, GOLD[1]); on(dx, H - 1, dx === 2 ? OUTLINE : GOLD[1]); }
     },
     ...extra
   };
@@ -339,7 +350,7 @@ function guardLook(extra: Partial<Look> = {}, headMore?: (g: PixelGrid, p: Pose)
 
 function guardSheets(item: GuardItem = 'armband'): { civ: PixelGrid[][]; bad: PixelGrid[][]; civSort: Pose[] } {
   const look = guardLook({}, undefined, item);
-  const base = STAND;
+  const base = GUARD_STAND;
   const n = base.neck;
   // 市民:あくび(手を口に当てて、体をのばす)
   const m = mouthAt(base);
@@ -370,37 +381,43 @@ function guardSheets(item: GuardItem = 'armband'): { civ: PixelGrid[][]; bad: Pi
 // ---------------------------------------------------------------------
 const OVERALL: Ramp = [md(5, 5, 3), md(4, 4, 2), md(3, 2, 1)];
 const BOOTS: Ramp = [SKIN[2], HAIR[1], OUTLINE];
-const MECH_BUILD: Build = { sh: 8.5, wa: 6.5, arm: 2.5, thigh: 3.2, shin: 2.6, hem: 1, chest: 1, tall: 0.98 };
+const MECH_BUILD: Build = { sh: 7.2, ch: 7.2, wa: 6.6, hp: 6.6, arm: 2.8, thigh: 3.2, shin: 2.8, cuffR: 3, hem: 1, flare: 0, bust: 0.8, tall: 0.98 };
+/** がっしりした整備士:足を広く開き、奥の手を腰に当てる */
+const MECH_STAND: Pose = {
+  head: [34, 18], face: 'normal',
+  neck: [32, 19], hip: [32, 37],
+  aF: { e: [21, 31], h: [24, 37], hand: 'fist' },
+  aB: { e: [46, 30], h: [39, 35], hand: 'fist' },
+  lF: { k: [27, 47], a: [26, 56] },
+  lB: { k: [38, 46], a: [39, 56] }
+};
 
 function mechLook(extra: Partial<Look> = {}, item: MechItem = 'neck'): Look {
   const look: Look = {
-    skin: SKIN, hair: HAIR, hairStyle: HAIR_SHORT,
-    top: OVERALL, sleeve: 'rolled', bottom: OVERALL, legs: 'pants', shoes: BOOTS, sole: OUTLINE,
+    skin: SKIN, hair: HAIR, hairStyle: HAIR_CROP,
+    top: OVERALL, sleeve: 'rolled', bottom: OVERALL, legs: 'pants', shoe: 'boot', shoes: BOOTS, sole: OUTLINE,
     build: MECH_BUILD,
     headExtra(g, pose) {
-      mouthExtra(g, P(pose), HAIR_SHORT.top);
+      mouthExtra(g, P(pose), HAIR_CROP.top);
       // ほおの油よごれ(横に2ドット)
-      const y = HAIR_SHORT.top + 6 + (pose.down ? 1 : 0);
+      const y = HAIR_CROP.top + 6 + (pose.down ? 1 : 0);
       g.px(6, y, SKIN[2]).px(7, y, SKIN[2]);
     },
-    torso(Pn, pose) {
-      const n = pose.neck, p = pose.hip;
-      const lean = (p[0] - n[0]) / Math.max(1, p[1] - n[1]);
-      const X = (dx: number, dy: number) => Math.round(n[0] + dx + lean * dy);
-      // 前のファスナー
-      for (let dy = 2; dy <= 19; dy++) Pn.px(X(3, dy), n[1] + dy, OVERALL[2]);
-      Pn.px(X(3, 2), n[1] + 2, WHITE[0]);
-      // 胸ポケットと名札(白、文字なし)
-      for (let dx = -2; dx <= 1; dx++) Pn.px(X(dx, 6), n[1] + 6, OVERALL[2]);
-      Pn.px(X(-2, 7), n[1] + 7, OVERALL[2]).px(X(1, 7), n[1] + 7, OVERALL[2]);
+    torso(Pn, pose, top) {
+      const on = dotOn(Pn, pose, top);
+      const [px, py] = onTorso(pose)(4, 2);
+      // 前のファスナーと、開いたえり
+      for (let dy = 2; dy <= 19; dy++) on(2, dy, OVERALL[2]);
+      on(1, 1, OVERALL[0]); on(0, 0, OVERALL[0]); on(4, 1, OVERALL[0]); on(1, 3, WHITE[0]);
+      // 胸ポケット
+      for (let dx = -4; dx <= -1; dx++) on(dx, 6, OVERALL[2]);
+      on(-4, 7, OVERALL[2]); on(-1, 7, OVERALL[2]); on(-4, 8, OVERALL[2]); on(-1, 8, OVERALL[2]);
       // 胸からのぞくハンカチ(名札の上。左の胸ポケットは手前の腕で隠れるので、右に出す)
-      if (item === 'hanky') keyPatch(Pn, X(4, 0), n[1] + 1, ['k.k.', 'kkkk', 'kkkk', 'oooo']);
-      Pn.px(X(5, 5), n[1] + 5, WHITE[0]).px(X(6, 5), n[1] + 5, WHITE[0]).px(X(7, 5), n[1] + 5, WHITE[0]);
+      if (item === 'hanky') keyPatch(Pn, px, py, ['k.k.', 'kkkk', 'kkkk', 'oooo']);
+      // 名札(白、文字なし)
+      for (let dx = 4; dx <= 6; dx++) { on(dx, 7, WHITE[0]); on(dx, 8, OVERALL[2]); }
       // 腰のベルト(同じ布)
-      for (let x = -7; x <= 7; x++) {
-        const c = Pn.g.get(Math.round(p[0] + x), Math.round(p[1] - 4));
-        if (c && c !== OUTLINE) Pn.px(p[0] + x, p[1] - 4, OVERALL[2]);
-      }
+      top.each((x, y) => { if (y === Math.round(pose.hip[1]) - 5) Pn.px(x, y, OVERALL[2]); });
     },
     ...extra
   };
@@ -418,9 +435,9 @@ function mechLook(extra: Partial<Look> = {}, item: MechItem = 'neck'): Look {
 
 function mechSheets(item: MechItem = 'neck'): { civ: PixelGrid[][]; bad: PixelGrid[][]; civSort: Pose[] } {
   const look = mechLook({}, item);
-  const base = STAND;
+  const base = MECH_STAND;
   // 市民:腰の後ろに手を当てて、背中をのばす
-  const back = (p: Pose, up = 0): Pose => armTo(p, [p.hip[0] - 7, p.hip[1] - 6 - up], [p.neck[0] - 6, p.neck[1] + 8]);
+  const back = (p: Pose, up = 0): Pose => armTo(p, [p.hip[0] - 7, p.hip[1] - 4 - up], [p.neck[0] - 15, p.neck[1] + 9]);
   const civSort: Pose[] = [
     back(withFace(base, 'normal')),
     back(withFace(moveUpper(base, -1, 0), 'shut')),
@@ -428,14 +445,14 @@ function mechSheets(item: MechItem = 'neck'): { civ: PixelGrid[][]; bad: PixelGr
     back(withFace(base, 'normal'), 1)
   ];
   // ギャング:腰の横で、親指で後ろをさす
-  const side = (p: Pose, dx = 0): Pose => armTo(p, [p.hip[0] - 3 + dx, p.hip[1] - 4], [p.neck[0] - 3, p.neck[1] + 9]);
+  const side = (p: Pose, dx = 0): Pose => armTo(p, [p.hip[0] - 3 + dx, p.hip[1] - 5], [p.neck[0] - 12, p.neck[1] + 11]);
   const badSort: Pose[] = [
     side(withFace(base, 'sly')),
     tag(side(withFace(base, 'sly')), { gest: 'thumb' }),
     tag(side(withFace(base, 'sly', { look: -1 }), -1), { gest: 'thumb' }),
     tag(side(withFace(moveUpper(base, 0, 1), 'grin')), { gest: 'thumb' })
   ];
-  const civ = civRows(look, base, civSort);
+  const civ = civRows(look, base, civSort, { walk: handsDownWalk(base) });
   const bad = badRows(look, civ, badSort);
   bad.push(whistleRow(base).map((p) => drawPerson(look, p)));
   return { civ, bad, civSort };
@@ -447,7 +464,16 @@ function mechSheets(item: MechItem = 'neck'): { civ: PixelGrid[][]; bad: PixelGr
 const SILVER: Ramp = [WHITE[0], md(5, 5, 6), md(3, 3, 5)];
 const BLACK: Ramp = [md(2, 2, 3), md(1, 1, 2), md(1, 1, 2)];
 const KICKS: Ramp = [md(6, 1, 1), md(6, 1, 1), md(6, 1, 1)];
-const CLUB_BUILD: Build = { sh: 8, wa: 5.5, arm: 2.3, thigh: 2.8, shin: 2.3, hem: -1, chest: 1, tall: 1.02 };
+const CLUB_BUILD: Build = { sh: 6.6, ch: 6.2, wa: 5, hp: 5.2, arm: 2.5, thigh: 2.6, shin: 2, cuffR: 1.9, hem: -2, flare: 0.6, bust: 0.6 };
+/** 気取った若者:腰を前へ出して後ろにもたれ、片ひざをゆるめ、手前の親指をポケットにかける */
+const CLUB_STAND: Pose = {
+  head: [32, 18], face: 'normal',
+  neck: [31, 19], hip: [33, 37],
+  aF: { e: [18, 29], h: [26, 37], hand: 'fist' },
+  aB: { e: [42, 30], h: [43, 36] },
+  lF: { k: [30, 47], a: [28, 56] },
+  lB: { k: [41, 45], a: [40, 56] }
+};
 /** 逆立てた髪。ヘアバンドは headExtra で上に重ねる */
 export const HAIR_SPIKE: HairStyle = {
   top: 4, ear: true,
@@ -504,7 +530,7 @@ function headband(g: PixelGrid): void {
 export function clubLook(extra: Partial<Look> = {}, item: ClubItem = 'headband'): Look {
   const look: Look = {
     skin: SKIN, hair: HAIR, hairStyle: item === 'cap' ? HAIR_UNDER_CLUB_CAP : HAIR_SPIKE,
-    top: SILVER, sleeve: 'long', bottom: BLACK, legs: 'pants', shoes: KICKS, sole: WHITE[0],
+    top: SILVER, sleeve: 'long', bottom: BLACK, legs: 'pants', shoe: 'sneaker', shoes: KICKS, sole: WHITE[0], faceShape: 'soft',
     build: CLUB_BUILD,
     headExtra(g, pose) {
       if (item === 'headband') headband(g);
@@ -515,22 +541,22 @@ export function clubLook(extra: Partial<Look> = {}, item: ClubItem = 'headband')
       if (item === 'phones') clubPhones(g);
       else g.px(5, t + 7, GOLD[0]).px(5, t + 8, GOLD[1]);
     },
-    torso(Pn, pose) {
-      const n = pose.neck, p = pose.hip;
-      const lean = (p[0] - n[0]) / Math.max(1, p[1] - n[1]);
-      const X = (dx: number, dy: number) => Math.round(n[0] + dx + lean * dy);
+    torso(Pn, pose, top) {
+      const on = dotOn(Pn, pose, top);
+      const H = Math.round(pose.hip[1] - pose.neck[1]);
       // 前を開けたジャケットの中の黒いシャツ
-      for (let dy = 0; dy <= 16; dy++) for (let dx = 1; dx <= 4; dx++) {
-        const x = X(dx, dy), y = n[1] + dy, c = Pn.g.get(x, y);
-        if (c && c !== OUTLINE) Pn.px(x, y, dx === 1 ? SILVER[2] : BLACK[dx === 4 ? 1 : 0]);
+      for (let dy = 0; dy <= H; dy++) {
+        const l = dy < 4 ? 0 : -1, r = dy < 4 ? 4 : 5;
+        for (let dx = l; dx <= r; dx++) on(dx, dy, dx >= 3 ? BLACK[1] : BLACK[0]);
+        on(l - 1, dy, SILVER[dy < 6 ? 0 : 2]); on(r + 1, dy, dy < 6 ? SILVER[1] : SILVER[2]);
       }
       // 金の鎖
-      for (let i = 0; i <= 4; i++) Pn.px(X(1 + i, 2 + Math.round(Math.sin((i / 4) * Math.PI) * 3)), n[1] + 2 + Math.round(Math.sin((i / 4) * Math.PI) * 3), i % 2 ? GOLD[1] : GOLD[0]);
-      // 胸の線とすそ
-      for (let x = -6; x <= 6; x++) {
-        const y = Math.round(p[1] - 2), c = Pn.g.get(Math.round(p[0] + x), y);
-        if (c === SILVER[1] || c === SILVER[0]) Pn.px(p[0] + x, y, SILVER[2]);
-      }
+      for (const [dx, dy] of [[0, 2], [1, 4], [2, 5], [3, 5], [4, 4]] as const) on(dx, dy, dx % 2 ? GOLD[1] : GOLD[0]);
+      // すそのゴム
+      top.each((x, y) => {
+        const c = Pn.g.get(x, y);
+        if (y >= pose.hip[1] - 3 && c && c !== BLACK[0] && c !== BLACK[1]) Pn.px(x, y, SILVER[2]);
+      });
     },
     ...extra
   };
@@ -544,7 +570,7 @@ export function clubLook(extra: Partial<Look> = {}, item: ClubItem = 'headband')
 
 function clubSheets(item: ClubItem = 'headband'): { civ: PixelGrid[][]; bad: PixelGrid[][] } {
   const look = clubLook({}, item);
-  const base = STAND;
+  const base = CLUB_STAND;
   // 市民:うつむいてスマホを見る(手は胸の前。ギャングの「頭の横で指をトントン」とは形がまったく違う)
   const phone = (p: Pose, d: number): Pose => armTo(p, [p.neck[0] + 8, p.neck[1] + 8 - d], [p.neck[0] + 2, p.neck[1] + 12]);
   const civSort: Pose[] = [
@@ -571,57 +597,57 @@ function clubSheets(item: ClubItem = 'headband'): { civ: PixelGrid[][]; bad: Pix
 // 会社員の女性
 // ---------------------------------------------------------------------
 const BLAZER: Ramp = [md(4, 4, 5), md(3, 3, 4), md(2, 2, 3)];
-const SKIRT: Ramp = [BLAZER[1], BLAZER[2], BLAZER[2]];
-const PUMPS: Ramp = [HAIR[1], OUTLINE, OUTLINE];
-const OL_BUILD: Build = { sh: 6.5, wa: 5, arm: 2, thigh: 2.4, shin: 1.9, hem: 0, chest: 1.5, tall: 0.98 };
+const PUMPS: Ramp = [SKIN[2], HAIR[1], OUTLINE];
+const OL_BUILD: Build = { sh: 5.6, ch: 5.3, wa: 4.4, hp: 5.4, arm: 2.1, thigh: 2.1, shin: 1.9, hem: 0, flare: 0.8, bust: 1.6, tall: 0.98 };
+/** 会社員の女性:足をそろえて背筋をのばし、奥の手をおなかの前に置く */
+const OL_STAND: Pose = {
+  head: [33, 18], face: 'normal',
+  neck: [32, 19], hip: [32, 37],
+  aF: { e: [23, 30], h: [25, 37] },
+  aB: { e: [43, 29], h: [38, 34] },
+  lF: { k: [30, 47], a: [29, 56] },
+  lB: { k: [35, 47], a: [35, 56] }
+};
+/** 肩の上で切りそろえた髪。毛先は内へ巻く */
 const HAIR_BOB: HairStyle = {
   top: 1, ear: false,
   rows: [
-    '...hHHhh.....',
-    '..hHHHHhhh...',
-    '.hHHhhhhhhhh.',
-    '.hHhhhhhhhhhh',
-    '.hhhhhhhhh.h.',
-    '.hhhhhh......',
-    '.hhhhh.......',
-    '.hhhhh.......',
-    '.hhhhh.......',
-    '.hhhhh.......',
-    '.hhhhh.......',
-    '..hhhh.......',
-    '...hh........'
+    '...hhhhhh....',
+    '..hHHHhhhhh..',
+    '.hHHHhhhhhhh.',
+    '.hHhhhhhhhhhk',
+    '.hhhhhhkkkhk.',
+    '.hHhhhk...k..',
+    '.hHhhhk......',
+    '.hhhhhk......',
+    '.hhhhhk......',
+    '.hhhhhhk.....',
+    '.hhhhhhk.....',
+    '..hhhkk......'
   ]
 };
 
 function olLook(extra: Partial<Look> = {}, headMore?: (g: PixelGrid, p: Pose) => void, item: OlItem = 'scarf'): Look {
   const look: Look = {
     skin: SKIN, hair: HAIR, hairStyle: HAIR_BOB,
-    top: BLAZER, sleeve: 'long', bottom: SKIN, legs: 'pants', shoes: PUMPS,
+    top: BLAZER, sleeve: 'long', bottom: BLAZER, legs: 'skirt', skirt: { hem: 9, flare: -0.8, pleats: 0 }, shoe: 'pump', shoes: PUMPS, faceShape: 'soft', folds: 'crisp',
     build: OL_BUILD, cuff: WHITE[0],
     headExtra(g, pose) {
       mouthExtra(g, P(pose), HAIR_BOB.top);
       headMore?.(g, pose);
     },
-    torso(Pn, pose) {
-      const n = pose.neck;
-      const lean = (pose.hip[0] - n[0]) / Math.max(1, pose.hip[1] - n[1]);
-      const X = (dx: number, dy: number) => Math.round(n[0] + dx + lean * dy);
-      // ブラウスのV字と、上着の合わせ
-      for (let dy = 0; dy <= 6; dy++) {
-        const w = Math.max(0, 3 - Math.floor(dy / 2));
-        for (let dx = 0; dx <= w; dx++) Pn.px(X(2 + dx, dy), n[1] + dy, WHITE[0]);
-        Pn.px(X(1, dy), n[1] + dy, BLAZER[2]);
+    torso(Pn, pose, top) {
+      const on = dotOn(Pn, pose, top);
+      // ブラウスのV字と、上着のえりと合わせ
+      for (let dy = 0; dy <= 7; dy++) {
+        const w = Math.max(0, Math.round((8 - dy) * 0.36));
+        for (let dx = 2 - w; dx <= 2 + w; dx++) on(dx, dy, WHITE[0]);
+        on(1 - w, dy, BLAZER[0]); on(-w, dy, BLAZER[2]); on(3 + w, dy, BLAZER[2]);
       }
-      for (let dy = 7; dy <= 16; dy++) Pn.px(X(3, dy), n[1] + dy, BLAZER[2]);
-      Pn.px(X(4, 10), n[1] + 10, OUTLINE);
-    },
-    mid(Pn, pose) {
-      // タイトスカート(ひざの上まで)
-      const p = pose.hip, b = look.build;
-      const ky = Math.min(pose.lF.k[1], pose.lB.k[1]) - 2;
-      const kx = [pose.lF.k[0], pose.lB.k[0]];
-      const m = Pn.mask().poly([[p[0] - b.wa, p[1] - 4], [p[0] + b.wa, p[1] - 4], [p[0] + b.wa + 0.5, p[1]], [Math.max(...kx) + 3, ky], [Math.min(...kx) - 3, ky], [p[0] - b.wa - 0.5, p[1]]]);
-      Pn.fill(m, SKIRT, { sep: 'outline', hi: 0.2, lo: 0.7, clean: true });
+      for (let dy = 8; dy <= 18; dy++) on(3, dy, BLAZER[2]);
+      on(4, 10, OUTLINE); on(4, 13, OUTLINE);
+      // 腰のポケット
+      for (const dx of [-3, -2, -1]) on(dx, 14, BLAZER[2]);
     },
     ...extra
   };
@@ -641,7 +667,7 @@ function olLook(extra: Partial<Look> = {}, headMore?: (g: PixelGrid, p: Pose) =>
 
 function olSheets(item: OlItem = 'scarf'): { civ: PixelGrid[][]; bad: PixelGrid[][]; civSort: Pose[] } {
   const look = olLook({}, undefined, item);
-  const base = STAND;
+  const base = OL_STAND;
   const n = base.neck;
   // 市民:腕時計を見る
   const watch = (p: Pose, hi = 0): Pose => armTo(p, [n[0] + 5, n[1] + 7 - hi], [n[0] - 2, n[1] + 9]);
@@ -659,7 +685,7 @@ function olSheets(item: OlItem = 'scarf'): { civ: PixelGrid[][]; bad: PixelGrid[
     tag(beck(withFace(base, 'sly', { look: -1 })), { gest: 'beckon1' }),
     tag(beck(withFace(moveUpper(base, 0, 1), 'sly')), { gest: 'beckon1' })
   ];
-  const civ = civRows(look, base, civSort);
+  const civ = civRows(look, base, civSort, { walk: handsDownWalk(base) });
   const bad = badRows(look, civ, badSort);
   bad.push(whistleRow(base).map((p) => drawPerson(look, p)));
   return { civ, bad, civSort };
@@ -669,8 +695,11 @@ function olSheets(item: OlItem = 'scarf'): { civ: PixelGrid[][]; bad: PixelGrid[
 // 女ボスの化けた姿:市民の絵を伸ばして、どこか1か所だけおかしくする
 // ---------------------------------------------------------------------
 
-const disguise = (look: Look, sort: Pose[], tweak?: (p: Pose) => Pose): PixelGrid[][] =>
-  disguiseRows(look, STAND, sort, { sx: 1.04, tweak });
+/** 手を腰やおなかに当てて立つ人の歩き(奥の腕を下ろして振る) */
+const handsDownWalk = (base: Pose): Pose[] => walkFrames(armDown(base));
+
+const disguise = (look: Look, base: Pose, sort: Pose[], opt: { tweak?: (p: Pose) => Pose; walk?: Pose[]; sy?: number } = {}): PixelGrid[][] =>
+  disguiseRows(look, base, sort, { sx: 1.04, ...opt });
 
 /** 警備員 + サングラス */
 function disguiseGuard(civSort: Pose[]): PixelGrid[][] {
@@ -682,7 +711,7 @@ function disguiseGuard(civSort: Pose[]): PixelGrid[][] {
     g.px(8, y + 2, OUTLINE).px(9, y + 2, OUTLINE).px(11, y + 2, OUTLINE).px(12, y + 2, OUTLINE);
     g.px(9, y + 1, WHITE[0]);
   });
-  return disguise(look, civSort);
+  return disguise(look, GUARD_STAND, civSort, { sy: 1.06 });
 }
 
 /** 整備士 + 赤いハイヒール */
@@ -705,7 +734,7 @@ function disguiseMech(civSort: Pose[]): PixelGrid[][] {
     for (const l of [q.lF, q.lB]) { l.toe = (l.toe ?? 0) + 0.45; }
     return q;
   };
-  return disguise(look, civSort, tweak);
+  return disguise(look, MECH_STAND, civSort, { tweak, walk: handsDownWalk(MECH_STAND) });
 }
 
 /** 会社員の女性 + 金の太い腕輪 */
@@ -721,7 +750,7 @@ function disguiseOL(civSort: Pose[]): PixelGrid[][] {
     Pn.fill(m, [GOLD[0], GOLD[1], GOLD[1]], { sep: 'outline' });
     Pn.px(w[0] - 1, w[1] - 1, GOLD[0]);
   };
-  return disguise(look, civSort);
+  return disguise(look, OL_STAND, civSort, { walk: handsDownWalk(OL_STAND) });
 }
 
 // ---------------------------------------------------------------------

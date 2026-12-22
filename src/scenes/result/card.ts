@@ -108,7 +108,7 @@ export function makeFallbackShot(scene: Phaser.Scene, stats: StageStats, scrollX
   if (stats.bossDefeated) {
     const boss = stage.bossSheet;
     drawSprite(ctx, scene, boss, frameOf(boss, 'defeat', 3), 140, feet, { anchor: 'feet' });
-    drawSprite(ctx, scene, 'fx_stars', frameOf('fx_stars', 'play', 1), 132, feet - 30, { anchor: 'center' });
+    drawSprite(ctx, scene, 'fx_stars', frameOf('fx_stars', 'play', 1), 114, feet - 32, { anchor: 'center' });
   }
   drawSprite(ctx, scene, 'hero', frameOf('hero', 'win_arms', 0), 76, feet, { anchor: 'feet' });
   return canvas;
@@ -134,7 +134,7 @@ export function buildCard(scene: Phaser.Scene, i: CardInput): Card {
     drawSprite(ctx, scene, 'fx_explosion', frameOf('fx_explosion', 'play', 4), hx - 30, 50, { anchor: 'center' });
     drawSprite(ctx, scene, 'fx_explosion', frameOf('fx_explosion', 'play', 3), hx + 34, 46, { anchor: 'center' });
     drawSprite(ctx, scene, 'fx_explosion', frameOf('fx_explosion', 'play', 2), hx - 6, 30, { anchor: 'center' });
-    if (i.title.pose === 'win_fist') drawSprite(ctx, scene, 'fx_rubble', 0, hx, 96, { anchor: 'bottom' });
+    if (i.title.pose === 'win_fist') drawSprite(ctx, scene, 'fx_rubble', 0, hx, 100, { anchor: 'bottom' });
     drawSprite(ctx, scene, 'hero', frameOf('hero', i.title.pose, 0), hx, feet, { anchor: 'feet' });
     drawSprite(ctx, scene, 'fx_kiran', frameOf('fx_kiran', 'play', 1), hx + 16, feet - 44, { anchor: 'center' });
 

@@ -413,7 +413,7 @@ function mallSampleShot(scene: Phaser.Scene, name: SampleName): HTMLCanvasElemen
     drawSprite(ctx, scene, 'prop_mothership', 3, 176, feet - 18, { anchor: 'bottom' });
     drawSprite(ctx, scene, 'boss3', frameOf('boss3', 'defeat', 3), 126, feet, { anchor: 'feet' });
     drawSprite(ctx, scene, 'hero', frameOf('hero', 'punch', 5), 70, feet, { anchor: 'feet' });
-    drawSprite(ctx, scene, 'fx_stars', frameOf('fx_stars', 'play', 1), 120, feet - 34, { anchor: 'center' });
+    drawSprite(ctx, scene, 'fx_stars', frameOf('fx_stars', 'play', 1), 100, feet - 32, { anchor: 'center' });
   }
   return canvas;
 }
@@ -431,7 +431,7 @@ function towerSampleShot(scene: Phaser.Scene, name: SampleName): HTMLCanvasEleme
     drawSprite(ctx, scene, 'prop_champagne', 1, 176, feet - 18, { anchor: 'bottom' });
     drawSprite(ctx, scene, 'boss4', frameOf('boss4', 'defeat', 3), 158, feet, { anchor: 'feet' });
     drawSprite(ctx, scene, 'hero', frameOf('hero', 'punch', 5), 76, feet, { anchor: 'feet' });
-    drawSprite(ctx, scene, 'fx_stars', frameOf('fx_stars', 'play', 1), 140, feet - 26, { anchor: 'center' });
+    drawSprite(ctx, scene, 'fx_stars', frameOf('fx_stars', 'play', 1), 132, feet - 30, { anchor: 'center' });
     return canvas;
   }
   paintStageBg(ctx, scene, 0, 0, 180, 216, bgForWave(def, 2));

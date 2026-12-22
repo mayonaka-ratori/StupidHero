@@ -11,7 +11,7 @@
 //   パーカー:ポケットのあたり(市民は財布、バナナ、カギ。ワルはナイフの柄、メリケンサック、スタンガン)
 //   スーツ:胸と腕のあたり(市民とボスは腕時計、スマホ、切符。ワルは赤いバッグ、がま口、真珠。ボスは腕の水色の入れ墨も)
 //   買い物袋:袋の口と手(市民とボスは米袋、長ねぎ、フランスパン。ワルは金色の財布、腕時計、スマホ。
-//   ボスは袋を高く持ち上げているので、小物の上のはしが出ることがある)
+//   ボスは袋に添えた手前の腕の水色の入れ墨も。袋を高く持ち上げているので、小物の上のはしが出ることがある)
 //   おばあさん:背中の手(市民は腰をたたく手。ボスは腕の水色の入れ墨)
 //   モヒカン:ナイフを持つ手
 //   ステージ2の4人:小物(腕章、首の布、ヘアバンド、スカーフ)。女ボスは金色の小物(会社員の女ボスは金の腕輪も、4コマのうち3コマで入る。
@@ -33,16 +33,16 @@ const r = (x: number, y: number): ClueRect => ({ x, y, w: CLUE_W, h: CLUE_H });
 const HOODIE = r(18, 26);
 const SUIT = r(24, 20);
 const SHOPPER = r(30, 28);
-const GRANNY = r(20, 22);
-const MOHAWK = r(35, 22);
-const GUARD = r(26, 15);
+const GRANNY = r(17, 23);
+const MOHAWK = r(39, 22);
+const GUARD = r(19, 14);
 const MECHANIC = r(25, 14);
 const CLUBBER = r(26, 3);
 const OFFICELADY = r(26, 13);
 const MASCOT = r(26, 4);
-const CLERK = r(31, 7);
-const DANCER = r(27, 14);
-const UNCLE = r(23, 23);
+const CLERK = r(31, 6);
+const DANCER = r(25, 17);
+const UNCLE = r(25, 23);
 
 /** 元の絵の四角(手がかりの出し分けの絵は、下で元の絵と同じ四角を足す) */
 const BASE_SPOTS: Readonly<Record<string, ClueRect>> = {
